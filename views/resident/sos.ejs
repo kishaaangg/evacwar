@@ -39,30 +39,25 @@
               </p>
             </div>
 
-            <!-- Resident Live Map Card (Expanded with White Rescuer En-Route Tracker Inside) -->
+            <!-- Minimalist Resident Live Map Card -->
             <div
-              class="lg:col-span-7 card p-4 sm:p-6 border border-slate-200/80 shadow-md bg-white space-y-3.5 flex flex-col justify-between rounded-3xl">
-              <div class="space-y-3">
-                <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
-                      <i class="ph ph-map-pin text-base"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <h3 class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight truncate">
-                        <span class="sm:hidden">Live Rescue Map</span>
-                        <span class="hidden sm:inline">Live Location &amp; Rescue Tracking Map</span>
-                      </h3>
-                      <p class="text-[11px] text-slate-400 font-medium truncate">Real-time GPS &amp; rescuer route</p>
-                    </div>
+              class="lg:col-span-7 p-3 sm:p-4 border border-slate-200/80 shadow-xs bg-white space-y-2.5 flex flex-col rounded-2xl">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i class="ph ph-map-pin text-sm"></i>
                   </div>
-                  <button id="btnRecenterGps" type="button"
-                    class="shrink-0 whitespace-nowrap text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-100/80 inline-flex items-center gap-1.5 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200/80 active:scale-95 transition-all cursor-pointer"
-                    title="Reset to auto GPS">
-                    <i class="ph ph-crosshair text-sm"></i>
-                    <span>Recenter GPS</span>
-                  </button>
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
+                    Live Rescue Map
+                  </h3>
                 </div>
+                <button id="btnRecenterGps" type="button"
+                  class="shrink-0 whitespace-nowrap text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-100/80 inline-flex items-center gap-1.5 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200/70 active:scale-95 transition-all cursor-pointer"
+                  title="Reset to auto GPS">
+                  <i class="ph ph-crosshair text-sm"></i>
+                  <span>Recenter GPS</span>
+                </button>
+              </div>
 
                 <!-- CLEAN WHITE LIVE RESCUER TRACKER, 4-STAGE PROGRESS STEPPER & ORANGE-ROAD ETA CARD -->
                 <div id="rescuerEtaCard" class="hidden w-full text-left bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 border-2 border-emerald-300 shadow-md space-y-3">
@@ -145,29 +140,16 @@
                   </div>
                 </div>
 
-                <!-- Bigger Live Location Map -->
-                <div id="sosResidentMap"
-                  class="w-full h-[420px] sm:h-[500px] lg:h-[560px] rounded-2xl overflow-hidden border border-slate-200 relative bg-slate-900 shadow-inner">
-                </div>
+              <!-- Live Location Map (Explicit height overrides #sosResidentMap { height: 100% }) -->
+              <div id="sosResidentMap"
+                style="width: 100%; height: 360px; min-height: 340px;"
+                class="w-full rounded-xl overflow-hidden border border-slate-200/80 relative bg-slate-900">
               </div>
 
-              <div class="space-y-2 pt-2">
-                <p
-                  class="text-[11px] text-blue-800 bg-blue-50/80 px-3 py-2 rounded-xl border border-blue-200/80 font-medium flex items-center gap-2 shadow-xs">
-                  <i class="ph ph-hand-tap text-base text-blue-600 shrink-0"></i>
-                  <span><strong>Pin slightly off when zoomed in?</strong> Phone GPS has a natural ±5–15m satellite
-                    margin. Simply <strong>tap your house roof</strong> or drag the pin to set 100% exact
-                    coordinates!</span>
-                </p>
-
-                <div
-                  class="flex flex-wrap items-center justify-between text-[11px] text-slate-500 gap-2 pt-2 border-t border-slate-100">
-                  <span class="flex items-center gap-1">
-                    <i class="ph ph-shield-check text-emerald-500 font-bold"></i> Encrypted Location Stream
-                  </span>
-                  <span id="gpsAccuracyText" class="font-semibold text-slate-600">Accuracy: Searching...</span>
-                </div>
-              </div>
+              <p class="text-[11px] text-slate-400 font-medium flex items-center gap-1.5 px-0.5">
+                <i class="ph ph-hand-tap text-xs text-blue-500 shrink-0"></i>
+                <span>Tap map or drag pin to fine-tune your exact location.</span>
+              </p>
             </div>
 
           </div>
@@ -176,6 +158,21 @@
         <%- include('../partials/footer-visible') %>
 
           <style>
+            #sosResidentMap {
+              height: 360px !important;
+              min-height: 340px !important;
+            }
+            @media (min-width: 640px) {
+              #sosResidentMap {
+                height: 460px !important;
+              }
+            }
+            @media (min-width: 1024px) {
+              #sosResidentMap {
+                height: 520px !important;
+              }
+            }
+
             .user-gps-marker {
               width: 22px;
               height: 22px;
