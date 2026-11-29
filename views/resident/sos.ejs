@@ -4,57 +4,38 @@
     <%- include('../partials/sidebar') %>
 
       <main class="app-content flex flex-col min-h-screen bg-slate-50 relative pb-40 lg:pb-12 overflow-x-hidden">
-        <div class="max-w-7xl mx-auto space-y-6 flex-1 w-full px-4 sm:px-6 py-4">
-
-
-          <!-- Minimalist LoRa Mesh & Network Status Strip -->
-          <div id="loraMeshStatusStrip" onclick="window.openLoraHardwarePicker && window.openLoraHardwarePicker()"
-            class="rounded-xl bg-slate-900/90 text-white px-3.5 py-2.5 border border-slate-800 shadow-xs flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-slate-900 transition-colors"
-            title="Tap for LoRa Hardware connection options">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span id="loraStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-              <div class="flex items-center gap-2 truncate">
-                <span id="loraStatusTitle" class="font-bold text-white text-xs">LoRa Mesh Standby</span>
-                <span class="text-slate-500 text-[11px] hidden sm:inline">•</span>
-                <span id="loraStatusSubtitle" class="text-slate-400 text-[11px] truncate">433.875 MHz Emergency Backup</span>
-              </div>
-            </div>
-            <div id="loraStatusBadgeContainer" class="shrink-0 flex items-center gap-2">
-              <span id="webLoraStatusBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Online (Wi-Fi)
-              </span>
-            </div>
-          </div>
+        <div class="max-w-7xl mx-auto space-y-5 flex-1 w-full px-4 sm:px-6 py-4">
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- SOS Trigger Card -->
-            <div
-              class="lg:col-span-5 card p-6 sm:p-8 flex flex-col items-center justify-center text-center border-t-8 border-red-500 shadow-elevated relative overflow-hidden bg-white rounded-3xl">
+            <!-- Minimalist Floating SOS Trigger Section (No Card Box / No Red Outline) -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-center text-center py-6 sm:py-10 px-3 relative">
 
-              <!-- SOS Button Circle -->
-              <button id="sos-btn" type="button"
-                class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-2xl hover:from-red-600 hover:to-rose-700 hover:scale-105 active:scale-95 transition-all flex flex-col items-center justify-center border-8 border-red-100 mb-4 relative group cursor-pointer">
-                <div id="sosBtnPing"
-                  class="absolute inset-0 bg-red-400 animate-ping opacity-40 group-hover:opacity-70 transition-opacity rounded-full">
-                </div>
-                <i id="sosBtnIcon" class="ph ph-warning-octagon text-6xl relative z-10 mb-2"></i>
-                <span id="sosBtnText" class="text-3xl font-black relative z-10 tracking-widest">S O S</span>
-              </button>
+              <!-- Ambient Glowing SOS Button -->
+              <div class="relative flex items-center justify-center mb-6">
+                <div class="sos-ambient-glow pointer-events-none absolute -inset-6 rounded-full"></div>
+                <button id="sos-btn" type="button"
+                  class="sos-glow-btn w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-b from-red-500 via-red-600 to-rose-700 text-white hover:from-red-500 hover:to-rose-600 hover:scale-[1.03] active:scale-95 transition-all duration-300 flex flex-col items-center justify-center relative group cursor-pointer ring-1 ring-white/25">
+                  <div id="sosBtnPing"
+                    class="pointer-events-none absolute inset-0 rounded-full bg-red-500/40 animate-ping opacity-35 group-hover:opacity-55 transition-opacity">
+                  </div>
+                  <i id="sosBtnIcon" class="ph ph-warning-octagon text-[52px] sm:text-6xl relative z-10 mb-1.5 drop-shadow-sm"></i>
+                  <span id="sosBtnText" class="text-2xl sm:text-3xl font-black relative z-10 tracking-[0.22em] pl-[0.22em] drop-shadow-xs">SOS</span>
+                </button>
+              </div>
 
               <!-- STOP SOS Button Container (Visible ONLY when SOS is active) -->
-              <div id="stopSosContainer" class="hidden w-full max-w-xs mb-4 animate-fade-in">
+              <div id="stopSosContainer" class="hidden w-full max-w-xs mb-5 animate-fade-in">
                 <button id="stopSosBtn" type="button"
-                  class="w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white border-2 border-red-500 shadow-lg font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all">
+                  class="w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white border border-red-500/60 shadow-lg font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all">
                   <i class="ph ph-stop-circle text-2xl text-red-500"></i>
                   <span>STOP SOS</span>
                 </button>
               </div>
 
-              <h3 id="sosCardHeading" class="font-bold text-slate-800 text-lg mb-1">Press for Emergency Rescue</h3>
-              <p id="sosCardSubtext" class="text-xs text-slate-500 max-w-md">
-                Tapping this button will send your current location coordinates directly to the assigned rescuers for
-                emergency response.
+              <h3 id="sosCardHeading" class="font-heading font-extrabold text-slate-900 text-xl tracking-tight mb-1.5">Press for Emergency Rescue</h3>
+              <p id="sosCardSubtext" class="text-xs sm:text-sm text-slate-500 max-w-sm leading-relaxed">
+                Tapping this button sends your live GPS location directly to Barangay San Rafael rescuers for immediate response.
               </p>
             </div>
 
@@ -62,14 +43,24 @@
             <div
               class="lg:col-span-7 card p-4 sm:p-6 border border-slate-200/80 shadow-md bg-white space-y-3.5 flex flex-col justify-between rounded-3xl">
               <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                    <i class="ph ph-map-pin-fill text-blue-600 text-lg"></i> Live Location &amp; Rescue Tracking Map
-                  </h3>
+                <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                      <i class="ph ph-map-pin text-base"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight truncate">
+                        <span class="sm:hidden">Live Rescue Map</span>
+                        <span class="hidden sm:inline">Live Location &amp; Rescue Tracking Map</span>
+                      </h3>
+                      <p class="text-[11px] text-slate-400 font-medium truncate">Real-time GPS &amp; rescuer route</p>
+                    </div>
+                  </div>
                   <button id="btnRecenterGps" type="button"
-                    class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200/80 active:scale-95 transition-transform cursor-pointer"
+                    class="shrink-0 whitespace-nowrap text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-100/80 inline-flex items-center gap-1.5 bg-blue-50 px-3 py-2 rounded-xl border border-blue-200/80 active:scale-95 transition-all cursor-pointer"
                     title="Reset to auto GPS">
-                    <i class="ph ph-navigation-arrow"></i> Recenter / Auto GPS
+                    <i class="ph ph-crosshair text-sm"></i>
+                    <span>Recenter GPS</span>
                   </button>
                 </div>
 
@@ -218,13 +209,49 @@
                 opacity: 0;
               }
             }
+
+            .sos-ambient-glow {
+              background: radial-gradient(circle, rgba(239, 68, 68, 0.34) 0%, rgba(225, 29, 72, 0.14) 48%, rgba(239, 68, 68, 0) 72%);
+              animation: sosGlowPulse 2.8s ease-in-out infinite;
+            }
+
+            .sos-glow-btn {
+              box-shadow:
+                0 18px 40px -10px rgba(220, 38, 38, 0.55),
+                0 0 0 10px rgba(239, 68, 68, 0.08),
+                0 0 36px rgba(239, 68, 68, 0.32),
+                inset 0 2px 6px rgba(255, 255, 255, 0.28);
+            }
+
+            .sos-glow-btn:hover {
+              box-shadow:
+                0 22px 46px -8px rgba(220, 38, 38, 0.65),
+                0 0 0 14px rgba(239, 68, 68, 0.12),
+                0 0 48px rgba(239, 68, 68, 0.42),
+                inset 0 2px 8px rgba(255, 255, 255, 0.32);
+            }
+
+            @keyframes sosGlowPulse {
+              0%, 100% {
+                transform: scale(0.96);
+                opacity: 0.78;
+              }
+              50% {
+                transform: scale(1.08);
+                opacity: 1;
+              }
+            }
           </style>
 
           <!-- SOS Confirmation Modal -->
-          <div id="sosConfirmModal" class="hidden fixed inset-0 z-[220] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sosConfirmTitle">
-            <div class="bg-white rounded-3xl shadow-2xl border-2 border-red-600 max-w-sm w-full p-6 text-center space-y-4">
-              <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto text-3xl shadow-xs">
-                <i class="ph-fill ph-warning-circle"></i>
+          <div id="sosConfirmModal" class="hidden fixed inset-0 z-[220] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sosConfirmTitle">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200/90 max-w-sm w-full p-6 text-center space-y-4">
+              <div class="w-14 h-14 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center mx-auto shadow-xs">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
               </div>
               <div>
                 <h3 id="sosConfirmTitle" class="font-heading font-black text-lg text-slate-900">Send Emergency SOS?</h3>
@@ -929,8 +956,8 @@
 
                 if (sosBtn) {
                   sosBtn.disabled = false;
-                  sosBtn.classList.remove('from-red-500', 'to-rose-600', 'hover:from-red-600', 'hover:to-rose-700', 'border-red-100', 'cursor-not-allowed', 'opacity-85');
-                  sosBtn.classList.add('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'border-red-300', 'animate-pulse', 'cursor-pointer');
+                  sosBtn.classList.remove('from-red-500', 'via-red-600', 'to-rose-700', 'hover:from-red-500', 'hover:to-rose-600', 'cursor-not-allowed', 'opacity-85');
+                  sosBtn.classList.add('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'animate-pulse', 'cursor-pointer');
                 }
                 if (sosBtnIcon) sosBtnIcon.className = "ph ph-siren text-6xl relative z-10 mb-2 animate-bounce";
                 if (sosBtnText) {
@@ -1275,13 +1302,13 @@
 
                 if (sosBtn) {
                   sosBtn.disabled = false;
-                  sosBtn.classList.remove('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'border-red-300', 'animate-pulse', 'cursor-not-allowed', 'opacity-85');
-                  sosBtn.classList.add('from-red-500', 'to-rose-600', 'hover:from-red-600', 'hover:to-rose-700', 'border-red-100', 'cursor-pointer', 'active:scale-95', 'hover:scale-105');
+                  sosBtn.classList.remove('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'animate-pulse', 'cursor-not-allowed', 'opacity-85');
+                  sosBtn.classList.add('from-red-500', 'via-red-600', 'to-rose-700', 'hover:from-red-500', 'hover:to-rose-600', 'cursor-pointer', 'active:scale-95');
                 }
-                if (sosBtnIcon) sosBtnIcon.className = "ph ph-warning-octagon text-6xl relative z-10 mb-2";
+                if (sosBtnIcon) sosBtnIcon.className = "ph ph-warning-octagon text-[52px] sm:text-6xl relative z-10 mb-1.5 drop-shadow-sm";
                 if (sosBtnText) {
-                  sosBtnText.className = "text-3xl font-black relative z-10 tracking-widest";
-                  sosBtnText.textContent = "S O S";
+                  sosBtnText.className = "text-2xl sm:text-3xl font-black relative z-10 tracking-[0.22em] pl-[0.22em] drop-shadow-xs";
+                  sosBtnText.textContent = "SOS";
                 }
                 if (sosBtnPing) sosBtnPing.classList.remove('hidden');
 
