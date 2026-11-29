@@ -792,37 +792,96 @@
               let userHasPannedMap = false;
 
               if (btnRecenterGps) {
-                btnRecenterGps.addEventListener('click', () => {
+                btnRecenterGps.addEventListener('click', async () => {
                   isManuallyPinned = false;
                   userHasPannedMap = false;
+
+                  const iconEl = btnRecenterGps.querySelector('i');
+                  if (iconEl) iconEl.classList.add('animate-spin');
+
+                  // 1. Instant recenter (0ms) to latest known live/cached GPS or Barangay San Rafael center
+                  let instantLat = currentLat;
+                  let instantLng = currentLng;
+                  if (!isValidCoordinate(instantLat, instantLng)) {
+                    try {
+                      const cached = JSON.parse(localStorage.getItem('evw_last_gps') || 'null');
+                      if (cached && isValidCoordinate(cached.lat, cached.lng)) {
+                        instantLat = Number(cached.lat);
+                        instantLng = Number(cached.lng);
+                      }
+                    } catch (_) {}
+                  }
+                  if (isValidCoordinate(instantLat, instantLng)) {
+                    placeOrUpdateSosMarker(instantLat, instantLng);
+                    panMapTo(instantLat, instantLng, 17);
+                  } else {
+                    panMapTo(13.51037, 123.34810, 16);
+                  }
+
+                  const applyFreshFix = (lat, lng, acc) => {
+                    if (!isValidCoordinate(lat, lng)) return;
+                    currentLat = Number(lat);
+                    currentLng = Number(lng);
+                    currentAccuracy = Math.round(Number(acc) || 10);
+                    try {
+                      localStorage.setItem('evw_last_gps', JSON.stringify({ lat: currentLat, lng: currentLng, acc: currentAccuracy, ts: Date.now() }));
+                    } catch (_) {}
+                    placeOrUpdateSosMarker(currentLat, currentLng);
+                    panMapTo(currentLat, currentLng, 17);
+                    if (gpsStatusText) gpsStatusText.textContent = "GPS Connected (Live)";
+                    if (gpsStatusBadge) {
+                      gpsStatusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 self-start sm:self-center";
+                    }
+                    const accDesc = currentAccuracy <= 25 ? 'High Precision' : (currentAccuracy <= 70 ? 'Fair' : 'Approximate');
+                    if (gpsAccuracyText) gpsAccuracyText.textContent = `Accuracy: ±${currentAccuracy}m (${accDesc})`;
+                  };
+
+                  const finishSpin = () => {
+                    if (iconEl) iconEl.classList.remove('animate-spin');
+                  };
+
+                  // 2. Request fresh GPS fix (prefer native Capacitor Geolocation on Android APK, fallback to browser geolocation)
+                  try {
+                    const capGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
+                    if (capGeo && typeof capGeo.getCurrentPosition === 'function') {
+                      const pos = await capGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 });
+                      if (pos && pos.coords) {
+                        applyFreshFix(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+                        finishSpin();
+                        return;
+                      }
+                    }
+                  } catch (capErr) {
+                    console.warn("Capacitor Recenter GPS note:", capErr);
+                  }
+
                   if ("geolocation" in navigator) {
-                    if (gpsStatusText) gpsStatusText.textContent = "Acquiring live GPS...";
                     navigator.geolocation.getCurrentPosition(
                       (pos) => {
-                        const lat = pos.coords.latitude;
-                        const lng = pos.coords.longitude;
-                        if (isValidCoordinate(lat, lng)) {
-                          currentLat = lat;
-                          currentLng = lng;
-                          currentAccuracy = Math.round(pos.coords.accuracy || 0);
-
-                          placeOrUpdateSosMarker(currentLat, currentLng);
-                          panMapTo(currentLat, currentLng, 17);
-
-                          if (gpsStatusText) gpsStatusText.textContent = "GPS Connected (Live)";
-                          if (gpsStatusBadge) {
-                            gpsStatusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 self-start sm:self-center";
-                          }
-                          const accDesc = currentAccuracy <= 25 ? 'High Precision' : (currentAccuracy <= 70 ? 'Fair' : 'Approximate');
-                          if (gpsAccuracyText) gpsAccuracyText.textContent = `Accuracy: ±${currentAccuracy}m (${accDesc})`;
-                        }
+                        applyFreshFix(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+                        finishSpin();
                       },
-                      (err) => {
-                        console.warn("Recenter GPS failed:", err);
-                        if (gpsStatusText) gpsStatusText.textContent = "GPS Unavailable";
+                      () => {
+                        // Secondary fast fallback (low accuracy / cached network fix) so indoors still recenters
+                        navigator.geolocation.getCurrentPosition(
+                          (pos2) => {
+                            applyFreshFix(pos2.coords.latitude, pos2.coords.longitude, pos2.coords.accuracy);
+                            finishSpin();
+                          },
+                          (err2) => {
+                            console.warn("Recenter GPS failed:", err2);
+                            finishSpin();
+                            if (!isValidCoordinate(instantLat, instantLng) && typeof window.EvacWarToast === 'function') {
+                              window.EvacWarToast('Unable to lock GPS right now. Make sure phone Location is turned ON.');
+                            }
+                          },
+                          { enableHighAccuracy: false, maximumAge: 60000, timeout: 6000 }
+                        );
                       },
-                      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+                      { enableHighAccuracy: true, maximumAge: 15000, timeout: 8000 }
                     );
+                  } else {
+                    finishSpin();
                   }
                 });
               }
