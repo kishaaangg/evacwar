@@ -68,6 +68,9 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   // Permissions Policy (Camera for QR, Geolocation for SOS, microphone disabled)
   res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(self), microphone=()');
+  // Spectre / Cross-Origin Isolation headers (safe for Windy/YouTube embeds & Capacitor)
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
   // HSTS (HTTP Strict Transport Security) when on HTTPS or in production
   if (req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
@@ -87,6 +90,7 @@ app.use((req, res, next) => {
     "child-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com",
     "frame-src 'self' https://embed.windy.com https://www.youtube.com https://www.youtube-nocookie.com https://www.facebook.com https://web.facebook.com https://*.facebook.com",
     "frame-ancestors 'self'",
+    "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'"
   ].join('; ');
@@ -94,8 +98,21 @@ app.use((req, res, next) => {
 
   if (req.url.startsWith('/api/') || req.url.startsWith('/staff/') || req.url.startsWith('/rescuer/') || req.url.startsWith('/resident/') || req.url.startsWith('/resident-mobile') || req.url.startsWith('/register') || req.url.startsWith('/login') || req.url.startsWith('/logout')) {
     const reqOrigin = req.headers.origin;
-    res.setHeader('Access-Control-Allow-Origin', reqOrigin || '*');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    const allowedOrigins = new Set([
+      'https://evacwar.onrender.com',
+      'https://evacwar-sanrafel.xyz',
+      'https://www.evacwar-sanrafel.xyz',
+      'capacitor://localhost',
+      'https://localhost',
+      'http://localhost',
+      'http://localhost:3000',
+      'http://127.0.0.1:3000'
+    ]);
+    if (reqOrigin && allowedOrigins.has(reqOrigin)) {
+      res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-CSRF-Token, X-XSRF-Token, Accept, X-Requested-With, X-Evakwar-Mobile-User-Id, X-Evakwar-Mobile-Role, X-Evakwar-Mobile-Resident-Id, X-Evakwar-Mobile-Staff-Type, X-Evakwar-Mobile-Name');
     if (req.method === 'OPTIONS') {
@@ -614,7 +631,7 @@ const sessionMiddleware = session({
     maxAge: SESSION_MAX_AGE,
     httpOnly: true, // Safeguards against client-side script access
     sameSite: 'lax', // Preserves cookie across app restarts, redirects & PWA launches
-    secure: process.env.COOKIE_SECURE === 'true' // Automatically toggled via env (safe for HTTP and HTTPS)
+    secure: 'auto' // Automatically sets Secure flag on HTTPS (Render) while staying compatible with HTTP localhost
   }
 });
 
