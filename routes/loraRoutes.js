@@ -1443,8 +1443,6 @@ async function handleInboundLoRaPacket(req, res) {
           req.io.emit('sos:update', payload);
         } else {
           req.io.emit('sos:new', payload);
-          req.io.emit('sos_alert', payload);
-          req.io.emit('sos:alert', payload);
           if (payload.auto_assigned && payload.responder_name) {
             const rPhoto = payload.rescuer_photo || payload.handler_photo || null;
             req.io.emit('sos:update_status', {

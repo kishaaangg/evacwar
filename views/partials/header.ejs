@@ -3735,7 +3735,9 @@
                 }
               }
 
-              window.dismissGlobalDistressBanner = function(sosId, residentId) {
+              window.__evwShownSosAlerts = window.__evwShownSosAlerts || new Map();
+
+              window.dismissGlobalDistressBanner = function(sosId, residentId, clearCooldown = false) {
                 let banner = null;
                 if (sosId) banner = document.getElementById(`global_sos_banner_${sosId}`);
                 if (!banner && residentId) {
@@ -3743,6 +3745,10 @@
                 }
                 if (!banner && sosId) {
                   banner = document.querySelector(`[data-sos-alert-id="${sosId}"]`);
+                }
+                if (clearCooldown && window.__evwShownSosAlerts) {
+                  if (sosId) window.__evwShownSosAlerts.delete(`id_${sosId}`);
+                  if (residentId) window.__evwShownSosAlerts.delete(`res_${residentId}`);
                 }
                 if (banner) {
                   banner.classList.add('-translate-y-4', 'opacity-0');
@@ -3753,15 +3759,42 @@
               };
 
               window.showGlobalDistressNotification = function(sosData) {
-                if (!sosData) return;
+                if (!sosData) return false;
                 // Strictly block SOS banners on Evacuation Site Staff pages/roles (Admin & Rescuer only)
                 try {
                   const p = (window.location.pathname || '').toLowerCase();
                   const cachedRole = (localStorage.getItem('evw_user_role') || '').toLowerCase();
-                  if (p.includes('/staff') || cachedRole === 'staff') return;
+                  if (p.includes('/staff') || cachedRole === 'staff') return false;
                 } catch (_) {}
                 const sosId = sosData.id || sosData.sos_id || ('temp_' + Date.now());
                 const resId = sosData.resident_id || sosData.residentId || '';
+                const resName = sosData.name || (sosData.first_name ? `${sosData.first_name} ${sosData.last_name || ''}`.trim() : 'Resident in Distress');
+                const normNameKey = resName ? ('name_' + resName.toLowerCase().trim()) : '';
+
+                // Strict 60s deduplication per SOS ID / Resident ID / Name so Wi-Fi + LoRa + duplicate socket events NEVER spam banners or chimes
+                const nowMs = Date.now();
+                const DEDUP_MS = 60000;
+                const keysToCheck = [
+                  sosId ? `id_${sosId}` : null,
+                  resId ? `res_${resId}` : null,
+                  normNameKey || null
+                ].filter(Boolean);
+                const alreadyShown = keysToCheck.some(k => {
+                  const ts = window.__evwShownSosAlerts.get(k);
+                  return ts && (nowMs - ts) < DEDUP_MS;
+                });
+                if (alreadyShown) {
+                  // Silently upgrade truncated name in-place if banner is still visible, without re-animating or re-chiming
+                  const curBanner = document.getElementById(`global_sos_banner_${sosId}`) || (resId ? document.querySelector(`[data-sos-res-id="${resId}"]`) : null);
+                  if (curBanner) {
+                    const nameEl = curBanner.querySelector('.evw-sos-banner-name');
+                    if (nameEl && resName && resName.length > (nameEl.textContent || '').trim().length) {
+                      nameEl.textContent = resName;
+                    }
+                  }
+                  return false;
+                }
+                keysToCheck.forEach(k => window.__evwShownSosAlerts.set(k, nowMs));
 
                 const existingById = document.getElementById(`global_sos_banner_${sosId}`);
                 if (existingById) existingById.remove();
@@ -3770,7 +3803,6 @@
                   if (existingByRes) existingByRes.remove();
                 }
 
-                const resName = sosData.name || (sosData.first_name ? `${sosData.first_name} ${sosData.last_name || ''}`.trim() : 'Resident in Distress');
                 const lat = sosData.latitude || sosData.lat || '';
                 const lng = sosData.longitude || sosData.lng || '';
                 const isLora = (sosData.via && String(sosData.via).includes('LORA')) || sosData.lora_node;
@@ -3804,7 +3836,7 @@
                         <span>Live Distress Signal</span>
                         <span class="inline-block w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                       </div>
-                      <div class="font-extrabold text-xs sm:text-sm truncate text-white leading-tight mt-0.5">${resName}</div>
+                      <div class="evw-sos-banner-name font-extrabold text-xs sm:text-sm truncate text-white leading-tight mt-0.5">${resName}</div>
                       ${barangay ? `<div class="text-[11px] text-red-100/90 font-medium truncate flex items-center gap-1 mt-0.5"><i class="ph ph-map-pin text-xs"></i><span>${barangay}</span></div>` : ''}
                     </div>
                   </div>
@@ -3830,6 +3862,7 @@
                 setTimeout(() => {
                   window.dismissGlobalDistressBanner(sosId, resId);
                 }, 25000);
+                return true;
               };
             }
 
@@ -3869,34 +3902,35 @@
               socket.on('emergency:alert', (d) => { try { fetchNotifications(); if (typeof window.triggerEmergencyAlarm === 'function') window.triggerEmergencyAlarm(d); } catch (_) {} });
               socket.on('alert:broadcast', (d) => { try { fetchNotifications(); if (d && d.title && typeof window.triggerEmergencyAlarm === 'function') window.triggerEmergencyAlarm(d); } catch (_) {} });
 
-              if (isRescuerOrAdmin) {
+              if (isRescuerOrAdmin && !socket._evwGlobalSosBound) {
+                socket._evwGlobalSosBound = true;
 
-              socket.on('sos:new', (data) => {
-                fetchNotifications();
-                if (data) window.showGlobalDistressNotification(data);
-              });
+                socket.on('sos:new', (data) => {
+                  fetchNotifications();
+                  if (data) window.showGlobalDistressNotification(data);
+                });
 
-              socket.on('sos_alert', (data) => {
-                if (data) window.showGlobalDistressNotification(data);
-              });
+                socket.on('sos_alert', (data) => {
+                  if (data) window.showGlobalDistressNotification(data);
+                });
 
-              socket.on('sos:cancel', (data) => {
-                if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
-              });
+                socket.on('sos:cancel', (data) => {
+                  if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                });
 
-              socket.on('sos:resolve', (data) => {
-                if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
-              });
+                socket.on('sos:resolve', (data) => {
+                  if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                });
 
-              socket.on('sos:update_status', (data) => {
-                if (data) {
-                  const status = (data.status || '').toUpperCase();
-                  if (status === 'RESOLVED' || status === 'CANCELLED') {
-                    window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
+                socket.on('sos:update_status', (data) => {
+                  if (data) {
+                    const status = (data.status || '').toUpperCase();
+                    if (status === 'RESOLVED' || status === 'CANCELLED') {
+                      window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                    }
                   }
-                }
-              });
-            }
+                });
+              }
 
             socket.on('checkin:new', () => {
               if (role === 'admin') {
@@ -5352,17 +5386,19 @@
                               ? '/admin/evacuation'
                               : '/rescuer/map';
 
-                            // Trigger Admin/Staff global distress pop-up notification banner + chime
+                            // Trigger Admin/Staff global distress pop-up notification banner + chime (deduplicated against Wi-Fi SOS!)
+                            let isFreshDistress = true;
                             if (normalizedSos.status === 'CANCELLED') {
+                              isFreshDistress = false;
                               if (typeof window.dismissGlobalDistressBanner === 'function') {
-                                try { window.dismissGlobalDistressBanner(normalizedSos.id, normalizedSos.resident_id); } catch (_) {}
+                                try { window.dismissGlobalDistressBanner(normalizedSos.id, normalizedSos.resident_id, true); } catch (_) {}
                               }
                             } else if (typeof window.showGlobalDistressNotification === 'function') {
-                              try { window.showGlobalDistressNotification(normalizedSos); } catch (_) {}
+                              try { isFreshDistress = window.showGlobalDistressNotification(normalizedSos) !== false; } catch (_) {}
                             }
 
-                            // Sound emergency tone if siren available
-                            if (typeof window.triggerEmergencyAlarm === 'function' && normalizedSos.status !== 'CANCELLED') {
+                            // Sound emergency tone ONLY once for a fresh SOS (never replay if Wi-Fi already alerted!)
+                            if (isFreshDistress && typeof window.triggerEmergencyAlarm === 'function' && normalizedSos.status !== 'CANCELLED') {
                               window.triggerEmergencyAlarm({
                                 id: 'lora_sos_' + normalizedSos.id,
                                 title: `🚨 RESIDENT SOS: ${residentName.toUpperCase()}`,
