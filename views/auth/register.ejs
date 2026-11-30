@@ -413,7 +413,7 @@
           }
         }
 
-        const res = await fetch('/register', {
+        const submitOnce = () => fetch('/register', {
           method: 'POST',
           headers: {
             'Accept': 'application/json'
@@ -421,18 +421,42 @@
           body: formData
         });
 
-        const json = await res.json();
-        if (json.success) {
+        let res;
+        try {
+          res = await submitOnce();
+          if (res.status === 502 || res.status === 503 || res.status === 504) {
+            submitBtn.innerHTML = '<i class="ph ph-spinner animate-spin text-lg"></i> Waking server, retrying...';
+            await new Promise(r => setTimeout(r, 2500));
+            res = await submitOnce();
+          }
+        } catch (firstNetErr) {
+          submitBtn.innerHTML = '<i class="ph ph-spinner animate-spin text-lg"></i> Reconnecting, retrying...';
+          await new Promise(r => setTimeout(r, 2000));
+          res = await submitOnce();
+        }
+
+        const rawText = await res.text();
+        let json = null;
+        try {
+          json = rawText ? JSON.parse(rawText) : null;
+        } catch (_parseErr) {
+          json = null;
+        }
+
+        if (json && json.success) {
           window.location.href = json.redirect || '/login?registered=1';
         } else {
-          errText.textContent = json.message || 'Registration failed. Please check inputs.';
+          const fallbackMsg = !res.ok
+            ? `Registration error (HTTP ${res.status}). Please try again.`
+            : 'Registration failed. Please check inputs.';
+          errText.textContent = (json && json.message) ? json.message : fallbackMsg;
           errBanner.classList.remove('hidden');
           submitBtn.disabled = false;
           submitBtn.innerHTML = '<i class="ph ph-user-plus text-lg"></i> Complete Registration';
         }
       } catch (err) {
         console.error(err);
-        errText.textContent = 'Server connection error. Please try again.';
+        errText.textContent = 'Server connection error. Please check your internet connection and tap Complete Registration again.';
         errBanner.classList.remove('hidden');
         submitBtn.disabled = false;
         submitBtn.innerHTML = '<i class="ph ph-user-plus text-lg"></i> Complete Registration';

@@ -99,6 +99,29 @@ function handleControllerError(error, req, res, fallbackMessage = "Server Error"
   // Real programming/application error: preserve 500 Server Error behavior
   console.error(`[Application Error] ${fallbackMessage}:`, error);
   if (!res.headersSent) {
+    const wantsJson = Boolean(
+      req && (
+        req.xhr ||
+        (req.headers && req.headers.accept && req.headers.accept.includes('application/json')) ||
+        (req.headers && req.headers['content-type'] && req.headers['content-type'].includes('application/json')) ||
+        (req.originalUrl && req.originalUrl.startsWith('/api/'))
+      )
+    );
+    if (error && error.name === 'MulterError') {
+      const msg = error.code === 'LIMIT_FILE_SIZE'
+        ? 'Uploaded image is too large. Maximum allowed size is 10MB.'
+        : `Upload error: ${error.message || error.code}`;
+      if (wantsJson) {
+        return res.status(400).json({ success: false, message: msg });
+      }
+      return res.status(400).send(msg);
+    }
+    if (wantsJson) {
+      return res.status(500).json({
+        success: false,
+        message: 'Server error while processing your request. Please try again.'
+      });
+    }
     return res.status(500).send("Server Error");
   }
 }
