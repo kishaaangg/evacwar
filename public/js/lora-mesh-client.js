@@ -1142,6 +1142,25 @@
         } catch (_) {}
 
         this.emit('sos', sosObj);
+
+        // If this gateway/node is ALSO online via Wi-Fi (e.g. Admin PC USB Hall Gateway),
+        // bridge the inbound 433.875 MHz LoRa SOS directly to the cloud webhook so it persists in MySQL & syncs to all Admin/Rescuer screens!
+        if ((sourceTransport === 'USB_SERIAL' || sourceTransport === 'BLE') && typeof navigator !== 'undefined' && navigator.onLine && parsed.raw) {
+          try {
+            const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+              ? ''
+              : (this.serverUrl || 'https://evacwar.onrender.com').replace(/\/$/, '');
+            fetch(`${apiBase}/api/lora/webhook`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                packet: parsed.raw,
+                from: this.getResolvedNodeId() || '!d88b1a58',
+                transport: sourceTransport
+              })
+            }).catch(() => {});
+          } catch (_) {}
+        }
       } else if (parsed.type === 'MACK') {
         const ackId = String(parsed.msgId || '').trim();
         if (ackId) {

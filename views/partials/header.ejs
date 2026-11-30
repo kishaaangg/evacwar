@@ -909,88 +909,78 @@
         : 'Auto-Assigned (Nearest Rescuer)';
 
       return `
-        <div class="font-sans w-[248px] sm:w-[258px] bg-white text-slate-800 p-0 m-0 overflow-hidden leading-tight">
+        <div class="font-sans w-[216px] sm:w-[228px] bg-white text-slate-800 p-0 m-0 overflow-hidden leading-tight">
           <!-- Compact Emergency Distress Header -->
-          <div class="px-2.5 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white pr-7 shadow-xs">
+          <div class="px-2 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white pr-6 shadow-xs">
             <div class="flex items-center justify-between gap-1 mb-0.5">
-              <div class="flex items-center gap-1 text-[10px] font-black tracking-wider uppercase">
-                <span class="relative flex h-2 w-2 shrink-0">
+              <div class="flex items-center gap-1 text-[9.5px] font-black tracking-wider uppercase">
+                <span class="relative flex h-1.5 w-1.5 shrink-0">
                   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                  <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
                 </span>
-                <span class="truncate">SOS EMERGENCY</span>
+                <span class="truncate">SOS</span>
               </div>
-              <span class="px-1.5 py-0.5 rounded ${statusBadgeClass} text-[9px] font-black uppercase tracking-tight shadow-xs shrink-0">
+              <span class="px-1.5 py-0.5 rounded ${statusBadgeClass} text-[8.5px] font-black uppercase tracking-tight shadow-xs shrink-0">
                 ${statusDisplayLabel}
               </span>
             </div>
-            <div class="text-[9.5px] text-red-100 font-medium flex items-center justify-between gap-1 opacity-95">
-              <span><i class="ph ph-clock text-[9.5px]"></i> ${timeStr}</span>
+            <div class="text-[9px] text-red-100 font-medium flex items-center justify-between gap-1 opacity-95">
+              <span><i class="ph ph-clock text-[9px]"></i> ${timeStr}</span>
               ${distBadgeText ? `<span class="font-extrabold bg-black/25 px-1.5 py-0.5 rounded text-white">${distBadgeText}</span>` : ''}
             </div>
           </div>
 
           <!-- Resident Card & Information Details -->
-          <div class="p-2 space-y-1.5">
+          <div class="p-1.5 space-y-1">
             <!-- Resident Name & Contact -->
-            <div class="flex items-center gap-2 bg-slate-50/90 p-1.5 rounded-xl border border-slate-200/70">
+            <div class="flex items-center gap-1.5 bg-slate-50/90 p-1.5 rounded-lg border border-slate-200/70">
               ${photoHtml}
               <div class="min-w-0 flex-1">
-                <h4 class="font-bold text-slate-900 text-xs truncate leading-snug">${resName}</h4>
+                <h4 class="font-bold text-slate-900 text-[11.5px] truncate leading-snug">${resName}</h4>
                 ${contactNum ? `
-                  <a href="tel:${contactNum}" class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 font-mono leading-none mt-0.5">
-                    <i class="ph ph-phone text-[9.5px]"></i> ${contactNum}
+                  <a href="tel:${contactNum}" class="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-800 font-mono leading-none mt-0.5">
+                    <i class="ph ph-phone text-[9px]"></i> ${contactNum}
                   </a>
-                ` : `<span class="text-[10px] text-slate-400 font-medium italic block leading-none mt-0.5">No contact provided</span>`}
+                ` : `<span class="text-[9.5px] text-slate-400 font-medium italic block leading-none mt-0.5">No contact</span>`}
               </div>
             </div>
 
             <!-- GPS Coordinates & Accuracy Badge -->
-            <div class="bg-blue-50/70 rounded-xl px-2 py-1.5 border border-blue-100/90 flex items-center justify-between text-[10.5px]">
+            <div class="bg-blue-50/70 rounded-lg px-2 py-1 border border-blue-100/90 flex items-center justify-between text-[10px]">
               <div class="flex items-center gap-1 font-mono font-bold text-blue-950">
-                <i class="ph ph-crosshair text-blue-600 text-xs shrink-0"></i>
+                <i class="ph ph-crosshair text-blue-600 text-[11px] shrink-0"></i>
                 <span class="tracking-tight">${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
               </div>
-              <div class="text-[9.5px] font-bold text-slate-500 bg-white/80 px-1 py-0.5 rounded border border-blue-100/60 shadow-2xs">
+              <div class="text-[9px] font-bold text-slate-500 bg-white/80 px-1 py-0.5 rounded border border-blue-100/60">
                 ±${accuracy}m
               </div>
             </div>
 
-            <!-- User-Friendly Auto-Assignment & Situation Card -->
+            <!-- Compact Assignment Status -->
             ${(handlerName || status !== 'ACTIVE') ? `
-              <div class="bg-emerald-50/90 rounded-xl px-2 py-1.5 border border-emerald-200 text-[10px] space-y-1">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-extrabold text-emerald-800 flex items-center gap-1">
-                    <i class="ph ph-sparkle-fill text-emerald-600 text-[11px]"></i>
-                    ${status === 'RESPONDING' ? 'Rescuer En Route' : (status === 'RESCUED' ? 'Resident Rescued' : assignmentModeLabel)}
-                  </span>
+              <div class="bg-emerald-50/90 rounded-lg px-2 py-1 border border-emerald-200 text-[9.5px] flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${handlerAvatarHtml}
+                  <span class="font-extrabold text-slate-900 truncate">${handlerName || 'Rescuer'}${isMine ? ' (You)' : ''}</span>
                 </div>
-                <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-emerald-200/70">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    ${handlerAvatarHtml}
-                    <span class="font-extrabold text-slate-900 truncate text-[10.5px]">${handlerName || 'Assigned Rescuer'}${isMine ? ' (You)' : ''}</span>
-                  </div>
-                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-black text-[8.5px] uppercase shrink-0">
-                    ${status === 'RESPONDING' ? 'DISPATCHED' : (status === 'RESCUED' ? 'ON SITE' : 'ASSIGNED')}
-                  </span>
-                </div>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-black text-[8px] uppercase shrink-0">
+                  ${status === 'RESPONDING' ? 'EN ROUTE' : (status === 'RESCUED' ? 'RESCUED' : 'ASSIGNED')}
+                </span>
               </div>
             ` : `
-              <div class="bg-amber-50/90 rounded-xl px-2 py-1.5 border border-amber-200/80 text-[10px] flex items-center justify-between">
-                <span class="text-amber-900 font-bold flex items-center gap-1">
-                  <i class="ph ph-radar text-amber-600 text-xs"></i>
-                  Auto-Assigning Nearest Rescuer...
-                </span>
+              <div class="bg-amber-50/90 rounded-lg px-2 py-1 border border-amber-200/80 text-[9.5px] flex items-center gap-1 text-amber-900 font-bold">
+                <i class="ph ph-radar text-amber-600 text-xs shrink-0"></i>
+                <span class="truncate">Assigning rescuer...</span>
               </div>
             `}
           </div>
 
-          <!-- Dispatch Toolbar -->
-          <div class="px-2 pb-2 pt-1.5 bg-slate-50/90 border-t border-slate-100 space-y-1">
+          <!-- Compact 1-Word Action Buttons -->
+          <div class="px-1.5 pb-1.5 pt-1 bg-slate-50/90 border-t border-slate-100">
             ${!isWithinBarangay ? `
-              <div class="py-1.5 px-2 bg-rose-50 text-rose-800 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-rose-200 text-center">
+              <div class="py-1 px-1.5 bg-rose-50 text-rose-800 font-bold rounded-lg text-[9.5px] flex items-center justify-center gap-1 border border-rose-200 text-center">
                 <i class="ph ph-prohibit text-rose-600 text-xs shrink-0"></i>
-                <span>Outside Barangay San Rafael — Rescue Within Barangay Only</span>
+                <span>Outside San Rafael</span>
               </div>
             ` : `
             <div class="grid grid-cols-2 gap-1 text-xs">
@@ -1000,17 +990,17 @@
 
               ${(role === 'staff' || role === 'rescuer') ? `
                 ${isAssignedToOther ? `
-                  <div class="py-1.5 px-1.5 bg-slate-100 text-slate-600 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-slate-200 truncate shadow-2xs" title="Assigned to ${handlerName || 'Another Rescuer'}">
+                  <div class="py-1.5 px-1.5 bg-slate-100 text-slate-600 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-slate-200 truncate" title="Assigned to ${handlerName || 'Another Rescuer'}">
                     <i class="ph ph-lock-key text-slate-400 text-xs shrink-0"></i>
-                    <span class="truncate">${handlerName || 'Other Unit'}</span>
+                    <span class="truncate">Assigned</span>
                   </div>
                 ` : (status === 'ACTIVE' || status === 'ACKNOWLEDGED') ? `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESPONDING" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
-                    <i class="ph ph-paper-plane-tilt text-xs shrink-0"></i> Start Rescue
+                    <i class="ph ph-paper-plane-tilt text-xs shrink-0"></i> Rescue
                   </button>
                 ` : status === 'RESPONDING' ? `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESCUED" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
-                    <i class="ph ph-shield-check text-xs shrink-0"></i> Mark Rescued
+                    <i class="ph ph-shield-check text-xs shrink-0"></i> Rescued
                   </button>
                 ` : `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESOLVED" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
@@ -1019,16 +1009,10 @@
                 `}
               ` : `
                 <button type="button" onclick="resolveSosAlert('${String(sosAlert.id).replace(/'/g, '')}')" class="py-1.5 px-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
-                  <i class="ph ph-check-circle text-xs shrink-0"></i> Mark Resolved
+                  <i class="ph ph-check-circle text-xs shrink-0"></i> Resolve
                 </button>
               `}
             </div>
-
-            ${((role === 'staff' || role === 'rescuer') && status !== 'RESOLVED' && !isAssignedToOther) ? `
-              <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESOLVED" onclick="handleSosLifecycleBtn(this)" class="w-full py-1 px-2 bg-white hover:bg-slate-100 text-slate-700 font-semibold rounded-lg text-[10px] flex items-center justify-center gap-1 transition-all border border-slate-200/90 cursor-pointer active:scale-99">
-                <i class="ph ph-check-square text-xs text-emerald-600 shrink-0"></i> Mark Alert as Fully Resolved
-              </button>
-            ` : ''}
             `}
           </div>
         </div>
@@ -3771,9 +3755,9 @@
                 const resName = sosData.name || (sosData.first_name ? `${sosData.first_name} ${sosData.last_name || ''}`.trim() : 'Resident in Distress');
                 const normNameKey = resName ? ('name_' + resName.toLowerCase().trim()) : '';
 
-                // Strict 60s deduplication per SOS ID / Resident ID / Name so Wi-Fi + LoRa + duplicate socket events NEVER spam banners or chimes
+                // Strict 12s deduplication per SOS ID / Resident ID / Name so Wi-Fi + LoRa + duplicate socket events NEVER spam banners or chimes
                 const nowMs = Date.now();
-                const DEDUP_MS = 60000;
+                const DEDUP_MS = 12000;
                 const keysToCheck = [
                   sosId ? `id_${sosId}` : null,
                   resId ? `res_${resId}` : null,
