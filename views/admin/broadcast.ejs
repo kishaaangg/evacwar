@@ -788,22 +788,43 @@
       }
     };
 
-    async function transmitDirectLoraAlertFromBrowser() {
+    async function transmitDirectLoraAlertFromBrowser(waitForRfAirTime = true) {
       try {
         const lora = window.evakwarLoraClient;
         if (lora && lora.connected && typeof lora.sendText === 'function') {
           const sev = (document.getElementById('severityInput').value || 'RED').toUpperCase();
-          const rawTitle = (document.getElementById('alertTitleInput').value || 'EMERGENCY ALERT').replace(/\|/g, '/').trim().slice(0, 38);
+          const rawTitle = (document.getElementById('alertTitleInput').value || 'EMERGENCY ALERT').replace(/\|/g, '/').trim().slice(0, 36);
           const rawMsg = (document.getElementById('messageBox').value || '')
             .replace(/https?:\/\/[^\s]+/gi, '')
             .replace(/Nearest Evacuation( Route| Map & Route)?:\s*/gi, '')
             .replace(/\|/g, '/')
             .replace(/\s+/g, ' ')
             .trim()
-            .slice(0, 95);
+            .slice(0, 90);
           const aid = Date.now().toString().slice(-7);
-          const pkt = `EVW|ALT|${aid}|${sev}|ALL|${rawTitle}|Nearest Safe Evacuation Center|${rawMsg}`;
-          await lora.sendText(pkt);
+          const pkt = `EVW|ALT|${aid}|${sev}|ALL|${rawTitle}|San Rafael Evac Center|${rawMsg}`;
+          const submitBtn = document.getElementById('btnSubmitBroadcast');
+
+          // Burst 1 over 433.875 MHz LoRa RF
+          if (submitBtn) {
+            submitBtn.innerHTML = '<i class="ph ph-broadcast animate-pulse text-base"></i> Transmitting 433.875 MHz LoRa (1/2)...';
+          }
+          await lora.sendText(pkt, { loraOnly: true });
+
+          // CRITICAL: Keep WebSerial COM3 open while GW1 transmits over 433.875 MHz LONG_FAST (~1.2-1.8s airtime).
+          // Immediate page navigation closes WebSerial and resets the ESP32 before the RF packet leaves the antenna!
+          if (waitForRfAirTime) {
+            await new Promise(r => setTimeout(r, 2100));
+            // Burst 2 (same aid so phones deduplicate cleanly, guarantees reception even on RF collision)
+            if (submitBtn) {
+              submitBtn.innerHTML = '<i class="ph ph-broadcast animate-pulse text-base"></i> Confirming LoRa Burst (2/2)...';
+            }
+            try {
+              await lora.sendText(pkt, { loraOnly: true });
+            } catch (_retryErr) {}
+            await new Promise(r => setTimeout(r, 1800));
+          }
+
           return { sent: true, packet: pkt, transport: lora.transport || 'LORA' };
         }
       } catch (loraTxErr) {
