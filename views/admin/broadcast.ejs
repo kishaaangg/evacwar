@@ -814,9 +814,15 @@
     }
 
     function showOfflineBroadcastNotice(ok, text) {
+      if (!ok) {
+        if (typeof window.EvacWarToast === 'function') {
+          window.EvacWarToast(text, 'warning');
+        }
+        alert(text);
+      }
       const composeCard = document.getElementById('composeCard');
       if (!composeCard || !composeCard.parentElement) {
-        alert(text);
+        if (ok) alert(text);
         return;
       }
       const old = document.getElementById('offlineLoraBroadcastBanner');
@@ -824,19 +830,23 @@
       const banner = document.createElement('div');
       banner.id = 'offlineLoraBroadcastBanner';
       banner.className = ok
-        ? 'p-3.5 bg-emerald-50 border-l-4 border-emerald-500 rounded-xl flex items-center justify-between shadow-xs mb-3'
-        : 'p-3.5 bg-amber-50 border-l-4 border-amber-500 rounded-xl flex items-center justify-between shadow-xs mb-3';
+        ? 'p-3.5 bg-emerald-50 border-l-4 border-emerald-500 rounded-xl flex items-center justify-between gap-3 shadow-xs mb-3'
+        : 'p-3.5 bg-amber-50 border-l-4 border-amber-500 rounded-xl flex items-center justify-between gap-3 shadow-xs mb-3';
       banner.innerHTML = `
         <div class="flex items-center gap-2.5 ${ok ? 'text-emerald-950' : 'text-amber-950'}">
           <i class="ph ${ok ? 'ph-check-circle text-emerald-600' : 'ph-warning-circle text-amber-600'} text-xl shrink-0"></i>
           <div>
-            <h4 class="font-bold text-xs">${ok ? 'Offline 433.875 MHz LoRa Broadcast Sent' : 'Offline LoRa Broadcast Notice'}</h4>
+            <h4 class="font-bold text-xs">${ok ? 'Offline 433.875 MHz LoRa Broadcast Sent' : 'You Are Offline — Cannot Send Alert'}</h4>
             <p class="text-[11px] font-medium">${text}</p>
           </div>
         </div>
-        <button type="button" onclick="this.parentElement.remove()" class="text-slate-500 hover:text-slate-800 text-base p-1 cursor-pointer"><i class="ph ph-x"></i></button>
+        <div class="flex items-center gap-2 shrink-0">
+          ${!ok ? `<button type="button" onclick="window.openLoraHardwarePicker && window.openLoraHardwarePicker()" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] cursor-pointer whitespace-nowrap">Connect LoRa</button>` : ''}
+          <button type="button" onclick="this.closest('#offlineLoraBroadcastBanner').remove()" class="text-slate-500 hover:text-slate-800 text-base p-1 cursor-pointer"><i class="ph ph-x"></i></button>
+        </div>
       `;
       composeCard.parentElement.insertBefore(banner, composeCard);
+      try { banner.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
     }
 
     function restoreBroadcastSubmitBtn() {
@@ -866,7 +876,7 @@
           showOfflineBroadcastNotice(true, `Alert transmitted offline via ${loraRes.transport} (433.875 MHz LoRa Mesh). No internet required!`);
           if (typeof window.EvacWarToast === 'function') window.EvacWarToast('✅ Offline LoRa RED Alert transmitted!');
         } else {
-          showOfflineBroadcastNotice(false, (loraRes && loraRes.error) ? loraRes.error : 'You are offline and no LoRa USB/BLE node is connected. Connect your LoRa node from the top bar and try again.');
+          showOfflineBroadcastNotice(false, (loraRes && loraRes.error) ? loraRes.error : 'You are offline and not connected to a LoRa node. Please connect to Wi-Fi or plug in your LoRa USB Gateway to send this alert.');
         }
         return;
       }
@@ -894,7 +904,7 @@
           showOfflineBroadcastNotice(true, `Alert transmitted offline via ${loraRes.transport} (433.875 MHz LoRa Mesh). No internet required!`);
           if (typeof window.EvacWarToast === 'function') window.EvacWarToast('✅ Offline LoRa Alert transmitted!');
         } else {
-          showOfflineBroadcastNotice(false, (loraRes && loraRes.error) ? loraRes.error : 'You are offline and no LoRa USB/BLE node is connected. Connect your LoRa node from the top bar and try again.');
+          showOfflineBroadcastNotice(false, (loraRes && loraRes.error) ? loraRes.error : 'You are offline and not connected to a LoRa node. Please connect to Wi-Fi or plug in your LoRa USB Gateway to send this alert.');
         }
         return;
       }
