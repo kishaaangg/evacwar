@@ -4505,8 +4505,16 @@
                             if (storedRole) effectiveRole = storedRole;
                           } catch (_) {}
 
-                          // Do NOT play resident emergency siren on Admin or Staff Broadcast sender console
+                          // Never sound emergency alarm when not logged in (guest / welcome / login / register screens have no mute banner!)
                           const pathNow = window.location.pathname || '';
+                          const isGuestOrAuthPage = !effectiveRole || effectiveRole === 'guest' ||
+                            pathNow === '/' || pathNow === '/index.html' ||
+                            /^\/(login|logout|register|download)(\/|\.html|$)/.test(pathNow);
+                          if (isGuestOrAuthPage) {
+                            return;
+                          }
+
+                          // Do NOT play resident emergency siren on Admin or Staff Broadcast sender console
                           if (effectiveRole === 'admin' || pathNow.startsWith('/admin') || pathNow.startsWith('/staff/broadcast')) {
                             if (typeof window.updateSystemAlertBanner === 'function') {
                               window.updateSystemAlertBanner(alertData);

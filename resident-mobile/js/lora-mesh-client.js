@@ -141,7 +141,7 @@
     const dataMsg = concatUint8([
       encodeVarintField(1, 67), // PortNum.TELEMETRY_APP = 67
       encodeLengthDelimited(2, new Uint8Array([0x1a, 0x00])), // Telemetry { environment_metrics: {} }
-      encodeVarintField(3, 1) // want_response = true
+      encodeVarintField(3, 1) // want_response = true (NO want_ack=1 so Meshtastic never floods busyRx retries!)
     ]);
     const packetId = Math.floor(Math.random() * 0x7fffffff) || 1;
     const meshPacket = concatUint8([
@@ -207,20 +207,30 @@
     }
   }
 
-  function extractEvwStringFromAscii(text) {
+  function extractEvwStringFromAscii(text, requireTerminator = false) {
     if (!text || typeof text !== 'string') return null;
     const idx = text.indexOf('EVW|');
     if (idx === -1) return null;
     let result = '';
+    let sawTerminator = false;
     for (let i = idx; i < text.length; i++) {
       const code = text.charCodeAt(i);
       // Stop on ASCII control characters or invalid UTF-8 replacement chars, but KEEP all valid UTF-8 / emojis!
       if (code < 32 || code === 127 || code === 0xFFFD) {
+        sawTerminator = true;
         break;
       }
       result += text[i];
     }
-    return result.length >= 8 ? result.trim() : null;
+    const trimmed = result.trim();
+    if (trimmed.endsWith('|END')) {
+      sawTerminator = true;
+    }
+    // Prevent 64-byte USB-CDC / BLE chunk splits from firing mid-name fragments like "An" or "Laure"
+    if (requireTerminator && !sawTerminator) {
+      return null;
+    }
+    return trimmed.length >= 8 ? trimmed : null;
   }
 
   // Minimal protobuf reader for Meshtastic FromRadio -> MeshPacket -> Data (portnum=67) -> Telemetry -> EnvironmentMetrics
@@ -802,7 +812,7 @@
         }
         if (detail.ascii) {
           this.nativeBleAsciiBuffer += detail.ascii;
-          const evw = extractEvwStringFromAscii(this.nativeBleAsciiBuffer);
+          const evw = extractEvwStringFromAscii(this.nativeBleAsciiBuffer, true);
           if (evw) {
             this.handleIncomingRawPacket(evw, 'BLE');
             this.nativeBleAsciiBuffer = '';
@@ -856,7 +866,7 @@
         }
         if (detail.ascii) {
           this.nativeUsbAsciiBuffer += detail.ascii;
-          const evw = extractEvwStringFromAscii(this.nativeUsbAsciiBuffer);
+          const evw = extractEvwStringFromAscii(this.nativeUsbAsciiBuffer, true);
           if (evw) {
             this.handleIncomingRawPacket(evw, 'USB_SERIAL');
             this.nativeUsbAsciiBuffer = '';
@@ -1058,13 +1068,34 @@
 
         this.emit('sos', { ...parsed, status: 'CANCELLED' });
       } else if (parsed.type === 'SOS') {
+        // Recover full resident name from offline roster if a legacy/noisy chunk truncated the tail (e.g. "An" -> "Angelica Tuyay", "Laure" -> "Laurence Sinfuego")
+        let resolvedName = String(parsed.name || '').trim();
+        try {
+          const rId = Number(parsed.residentId || 0);
+          if (rId && Array.isArray(global.OFFLINE_RESIDENTS)) {
+            const matchRes = global.OFFLINE_RESIDENTS.find(r => Number(r.id || r.resident_id) === rId);
+            if (matchRes) {
+              const fullResName = String(matchRes.full_name || `${matchRes.first_name || ''} ${matchRes.last_name || ''}`).trim();
+              if (fullResName && (!resolvedName || (resolvedName.length < fullResName.length && fullResName.toLowerCase().startsWith(resolvedName.toLowerCase())))) {
+                resolvedName = fullResName;
+              }
+            }
+          }
+        } catch (_) {}
+
         const sosKey = String(parsed.msgId || parsed.sosId || `${parsed.residentId || 0}_${parsed.latitude}_${parsed.longitude}`);
-        this._processedSosIds = this._processedSosIds || new Set();
+        this._processedSosMap = this._processedSosMap || new Map();
         const isUpdate = parsed.statusCode === 'UPD';
-        if (!isUpdate && this._processedSosIds.has(sosKey)) {
+        const prevEntry = this._processedSosMap.get(sosKey);
+        const isBetterName = Boolean(prevEntry && resolvedName.length > (prevEntry.nameLen || 0));
+        if (!isUpdate && prevEntry && !isBetterName) {
           return;
         }
-        this._processedSosIds.add(sosKey);
+        this._processedSosMap.set(sosKey, {
+          nameLen: resolvedName.length,
+          lat: parsed.latitude,
+          lng: parsed.longitude
+        });
 
         const sosObj = {
           ...parsed,
@@ -1073,8 +1104,8 @@
           sos_id: parsed.sosId || ('lora_' + (parsed.residentId || sosKey)),
           residentId: parsed.residentId || 0,
           resident_id: parsed.residentId || 0,
-          name: parsed.name || 'Resident in Distress',
-          residentName: parsed.name || 'Resident in Distress',
+          name: resolvedName || 'Resident in Distress',
+          residentName: resolvedName || 'Resident in Distress',
           status: 'ACTIVE',
           barangay: 'San Rafael (433.875 MHz LoRa)',
           transport: sourceTransport || 'LORA_MESH_433MHZ',
@@ -1106,6 +1137,25 @@
         } catch (_) {}
 
         this.emit('sos', sosObj);
+
+        // If this gateway/node is ALSO online via Wi-Fi (e.g. Admin PC USB Hall Gateway),
+        // bridge the inbound 433.875 MHz LoRa SOS directly to the cloud webhook so it persists in MySQL & syncs to all Admin/Rescuer screens!
+        if ((sourceTransport === 'USB_SERIAL' || sourceTransport === 'BLE') && typeof navigator !== 'undefined' && navigator.onLine && parsed.raw) {
+          try {
+            const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+              ? ''
+              : (this.serverUrl || 'https://evacwar.onrender.com').replace(/\/$/, '');
+            fetch(`${apiBase}/api/lora/webhook`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                packet: parsed.raw,
+                from: this.getResolvedNodeId() || '!d88b1a58',
+                transport: sourceTransport
+              })
+            }).catch(() => {});
+          } catch (_) {}
+        }
       } else if (parsed.type === 'MACK') {
         const ackId = String(parsed.msgId || '').trim();
         if (ackId) {
@@ -1205,29 +1255,43 @@
 
     _startRelayTelemetryPolling() {
       if (this.relayTelemetryPollTimer) clearInterval(this.relayTelemetryPollTimer);
-      setTimeout(() => {
+      if (this._relayBootPollTimers) {
+        this._relayBootPollTimers.forEach(t => clearTimeout(t));
+      }
+      this._relayBootPollTimers = [];
+
+      const pollNow = () => {
         if (this.connected && (this.transport === 'BLE' || this.transport === 'USB_SERIAL')) {
           const sinceChat = Date.now() - (this._lastChatTxMs || 0);
-          if (sinceChat > 20000) {
+          if (sinceChat > 12000) {
             this.requestRelayWeatherTelemetry().catch(() => {});
           }
         }
-      }, 4500);
-      // Poll every 5 minutes (300s) instead of 60s so 433.875 MHz airtime stays clear for chat & SOS
+      };
+
+      // Stagger initial poll randomly (6s–15s) so RES1, RSC1, and GW1 never collide on 433.875 MHz
+      const jitterMs = 6000 + Math.floor(Math.random() * 9000);
+      this._relayBootPollTimers.push(setTimeout(() => {
+        const lastRx = this._lastWeatherRfRxMs || 0;
+        if (Date.now() - lastRx > 30000) pollNow();
+      }, jitterMs));
+
+      // Gentle background poll every 3 minutes only when stale (keeps 433.875 MHz clear for SOS!)
       this.relayTelemetryPollTimer = setInterval(() => {
-        if (this.connected && (this.transport === 'BLE' || this.transport === 'USB_SERIAL')) {
-          const sinceChat = Date.now() - (this._lastChatTxMs || 0);
-          if (sinceChat > 20000) {
-            this.requestRelayWeatherTelemetry().catch(() => {});
-          }
-        }
-      }, 300000);
+        const lastRx = this._lastWeatherRfRxMs || 0;
+        const stale = (Date.now() - lastRx) > 180000;
+        if (stale) pollNow();
+      }, 180000);
     }
 
     _stopRelayTelemetryPolling() {
       if (this.relayTelemetryPollTimer) {
         clearInterval(this.relayTelemetryPollTimer);
         this.relayTelemetryPollTimer = null;
+      }
+      if (this._relayBootPollTimers) {
+        this._relayBootPollTimers.forEach(t => clearTimeout(t));
+        this._relayBootPollTimers = [];
       }
     }
 
@@ -1360,10 +1424,24 @@
         }
       } catch (_) {}
 
+      this._lastWeatherRfRxMs = nowMs;
+      console.log(`[LoRaMeshClient] 🌡️ RX LoRa Weather Telemetry (${weatherObj.source}): T=${weatherObj.temperature}°C H=${weatherObj.humidity}% P=${weatherObj.pressure}hPa RSSI=${weatherObj.rssi}`);
+
       try {
         window.dispatchEvent(new CustomEvent('evakwar:lora-weather', { detail: weatherObj }));
       } catch (_) {}
       this.emit('weather', weatherObj);
+
+      // 100% offline 2-hour automatic weather notification directly from 433.875 MHz LoRa RF telemetry
+      if (!isAlert && !isI2cWarning && validTemp !== null && (typeof navigator === 'undefined' || !navigator.onLine)) {
+        try {
+          const lastAutoMs = Number(localStorage.getItem('evw_last_offline_weather_alert_ms') || 0);
+          if (!lastAutoMs || (nowMs - lastAutoMs) >= (2 * 60 * 60 * 1000)) {
+            localStorage.setItem('evw_last_offline_weather_alert_ms', String(nowMs));
+            isAlert = true;
+          }
+        } catch (_) {}
+      }
 
       // Crowd-sync outdoor Relay telemetry to the EvakWar server whenever any node-connected device has internet
       // so Admin, Residents, Staff, and Rescuers all see the live outdoor Relay readings immediately!
@@ -2547,12 +2625,13 @@
           this._drainSerialBuffer();
         }, 260);
       } else {
-        // Check for any plain-text EVW| line in skipped bytes before discarding
+        // Check for any COMPLETE terminated plain-text EVW| line in skipped bytes before discarding
+        // (requireTerminator=true prevents 64-byte USB-CDC chunks from cutting resident names mid-word like "An" or "Laure")
         if (cursor > 8) {
           const skipped = this.serialBuffer.subarray(0, cursor);
           const ascii = new TextDecoder('utf-8', { fatal: false }).decode(skipped);
           if (ascii.includes('EVW|')) {
-            const evw = extractEvwStringFromAscii(ascii);
+            const evw = extractEvwStringFromAscii(ascii, true);
             if (evw) this.handleIncomingRawPacket(evw, 'USB_SERIAL');
           }
         }
@@ -2775,7 +2854,7 @@
       const acc = Math.round(Number(accuracy || 10));
       const cleanName = String(name || 'Resident').replace(/\|/g, ' ').slice(0, 26);
 
-      const rawPacket = `EVW|SOS|${id}|${resId}|${lat},${lng},${acc}|${pinMode}|${vulnCode}|${statusCode}|${cleanName}`;
+      const rawPacket = `EVW|SOS|${id}|${resId}|${lat},${lng},${acc}|${pinMode}|${vulnCode}|${statusCode}|${cleanName}|END`;
       return await this.sendPacket(rawPacket, {
         msgId: id,
         resident_id: resId,

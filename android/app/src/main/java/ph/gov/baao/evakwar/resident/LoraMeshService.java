@@ -1999,6 +1999,19 @@ public class LoraMeshService extends Service {
     private void pollLatestAlertOverWifi() {
         if (!isNetworkConnected()) return;
 
+        // Never poll or sound emergency sirens before the user logs in!
+        String role = activeUserRole;
+        if (role == null || role.trim().isEmpty()) {
+            try {
+                SharedPreferences prefs = getSharedPreferences("evakwar_prefs", Context.MODE_PRIVATE);
+                role = prefs.getString("user_role", "");
+            } catch (Exception ignored) {}
+        }
+        String roleLower = role != null ? role.trim().toLowerCase() : "";
+        if (roleLower.isEmpty() || roleLower.equals("guest")) {
+            return;
+        }
+
         String baseUrl = configuredServerUrl;
         if (baseUrl == null || baseUrl.isEmpty()) {
             baseUrl = "https://evacwar.onrender.com";

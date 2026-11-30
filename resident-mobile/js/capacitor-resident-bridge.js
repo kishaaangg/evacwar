@@ -152,7 +152,14 @@
   async function pollLatestBroadcastAlert() {
     if (!navigator.onLine || isPollingAlert) return;
     const p = global.location.pathname || '';
-    if (/\/(login|logout|register|admin)(\/|\.html|$)/.test(p)) return;
+    if (p === '/' || p === '/index.html' || /\/(login|logout|register|admin|download)(\/|\.html|$)/.test(p)) return;
+    const hasLoggedInRole = (() => {
+      try {
+        const r = (localStorage.getItem('evw_user_role') || '').trim().toLowerCase();
+        return Boolean(r && r !== 'guest');
+      } catch (_) { return false; }
+    })();
+    if (!hasLoggedInRole) return;
 
     isPollingAlert = true;
     try {

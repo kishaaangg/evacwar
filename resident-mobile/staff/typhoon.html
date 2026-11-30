@@ -909,88 +909,78 @@
         : 'Auto-Assigned (Nearest Rescuer)';
 
       return `
-        <div class="font-sans w-[248px] sm:w-[258px] bg-white text-slate-800 p-0 m-0 overflow-hidden leading-tight">
+        <div class="font-sans w-[216px] sm:w-[228px] bg-white text-slate-800 p-0 m-0 overflow-hidden leading-tight">
           <!-- Compact Emergency Distress Header -->
-          <div class="px-2.5 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white pr-7 shadow-xs">
+          <div class="px-2 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white pr-6 shadow-xs">
             <div class="flex items-center justify-between gap-1 mb-0.5">
-              <div class="flex items-center gap-1 text-[10px] font-black tracking-wider uppercase">
-                <span class="relative flex h-2 w-2 shrink-0">
+              <div class="flex items-center gap-1 text-[9.5px] font-black tracking-wider uppercase">
+                <span class="relative flex h-1.5 w-1.5 shrink-0">
                   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                  <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
                 </span>
-                <span class="truncate">SOS EMERGENCY</span>
+                <span class="truncate">SOS</span>
               </div>
-              <span class="px-1.5 py-0.5 rounded ${statusBadgeClass} text-[9px] font-black uppercase tracking-tight shadow-xs shrink-0">
+              <span class="px-1.5 py-0.5 rounded ${statusBadgeClass} text-[8.5px] font-black uppercase tracking-tight shadow-xs shrink-0">
                 ${statusDisplayLabel}
               </span>
             </div>
-            <div class="text-[9.5px] text-red-100 font-medium flex items-center justify-between gap-1 opacity-95">
-              <span><i class="ph ph-clock text-[9.5px]"></i> ${timeStr}</span>
+            <div class="text-[9px] text-red-100 font-medium flex items-center justify-between gap-1 opacity-95">
+              <span><i class="ph ph-clock text-[9px]"></i> ${timeStr}</span>
               ${distBadgeText ? `<span class="font-extrabold bg-black/25 px-1.5 py-0.5 rounded text-white">${distBadgeText}</span>` : ''}
             </div>
           </div>
 
           <!-- Resident Card & Information Details -->
-          <div class="p-2 space-y-1.5">
+          <div class="p-1.5 space-y-1">
             <!-- Resident Name & Contact -->
-            <div class="flex items-center gap-2 bg-slate-50/90 p-1.5 rounded-xl border border-slate-200/70">
+            <div class="flex items-center gap-1.5 bg-slate-50/90 p-1.5 rounded-lg border border-slate-200/70">
               ${photoHtml}
               <div class="min-w-0 flex-1">
-                <h4 class="font-bold text-slate-900 text-xs truncate leading-snug">${resName}</h4>
+                <h4 class="font-bold text-slate-900 text-[11.5px] truncate leading-snug">${resName}</h4>
                 ${contactNum ? `
-                  <a href="tel:${contactNum}" class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 font-mono leading-none mt-0.5">
-                    <i class="ph ph-phone text-[9.5px]"></i> ${contactNum}
+                  <a href="tel:${contactNum}" class="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-800 font-mono leading-none mt-0.5">
+                    <i class="ph ph-phone text-[9px]"></i> ${contactNum}
                   </a>
-                ` : `<span class="text-[10px] text-slate-400 font-medium italic block leading-none mt-0.5">No contact provided</span>`}
+                ` : `<span class="text-[9.5px] text-slate-400 font-medium italic block leading-none mt-0.5">No contact</span>`}
               </div>
             </div>
 
             <!-- GPS Coordinates & Accuracy Badge -->
-            <div class="bg-blue-50/70 rounded-xl px-2 py-1.5 border border-blue-100/90 flex items-center justify-between text-[10.5px]">
+            <div class="bg-blue-50/70 rounded-lg px-2 py-1 border border-blue-100/90 flex items-center justify-between text-[10px]">
               <div class="flex items-center gap-1 font-mono font-bold text-blue-950">
-                <i class="ph ph-crosshair text-blue-600 text-xs shrink-0"></i>
+                <i class="ph ph-crosshair text-blue-600 text-[11px] shrink-0"></i>
                 <span class="tracking-tight">${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
               </div>
-              <div class="text-[9.5px] font-bold text-slate-500 bg-white/80 px-1 py-0.5 rounded border border-blue-100/60 shadow-2xs">
+              <div class="text-[9px] font-bold text-slate-500 bg-white/80 px-1 py-0.5 rounded border border-blue-100/60">
                 ±${accuracy}m
               </div>
             </div>
 
-            <!-- User-Friendly Auto-Assignment & Situation Card -->
+            <!-- Compact Assignment Status -->
             ${(handlerName || status !== 'ACTIVE') ? `
-              <div class="bg-emerald-50/90 rounded-xl px-2 py-1.5 border border-emerald-200 text-[10px] space-y-1">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-extrabold text-emerald-800 flex items-center gap-1">
-                    <i class="ph ph-sparkle-fill text-emerald-600 text-[11px]"></i>
-                    ${status === 'RESPONDING' ? 'Rescuer En Route' : (status === 'RESCUED' ? 'Resident Rescued' : assignmentModeLabel)}
-                  </span>
+              <div class="bg-emerald-50/90 rounded-lg px-2 py-1 border border-emerald-200 text-[9.5px] flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${handlerAvatarHtml}
+                  <span class="font-extrabold text-slate-900 truncate">${handlerName || 'Rescuer'}${isMine ? ' (You)' : ''}</span>
                 </div>
-                <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-emerald-200/70">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    ${handlerAvatarHtml}
-                    <span class="font-extrabold text-slate-900 truncate text-[10.5px]">${handlerName || 'Assigned Rescuer'}${isMine ? ' (You)' : ''}</span>
-                  </div>
-                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-black text-[8.5px] uppercase shrink-0">
-                    ${status === 'RESPONDING' ? 'DISPATCHED' : (status === 'RESCUED' ? 'ON SITE' : 'ASSIGNED')}
-                  </span>
-                </div>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-black text-[8px] uppercase shrink-0">
+                  ${status === 'RESPONDING' ? 'EN ROUTE' : (status === 'RESCUED' ? 'RESCUED' : 'ASSIGNED')}
+                </span>
               </div>
             ` : `
-              <div class="bg-amber-50/90 rounded-xl px-2 py-1.5 border border-amber-200/80 text-[10px] flex items-center justify-between">
-                <span class="text-amber-900 font-bold flex items-center gap-1">
-                  <i class="ph ph-radar text-amber-600 text-xs"></i>
-                  Auto-Assigning Nearest Rescuer...
-                </span>
+              <div class="bg-amber-50/90 rounded-lg px-2 py-1 border border-amber-200/80 text-[9.5px] flex items-center gap-1 text-amber-900 font-bold">
+                <i class="ph ph-radar text-amber-600 text-xs shrink-0"></i>
+                <span class="truncate">Assigning rescuer...</span>
               </div>
             `}
           </div>
 
-          <!-- Dispatch Toolbar -->
-          <div class="px-2 pb-2 pt-1.5 bg-slate-50/90 border-t border-slate-100 space-y-1">
+          <!-- Compact 1-Word Action Buttons -->
+          <div class="px-1.5 pb-1.5 pt-1 bg-slate-50/90 border-t border-slate-100">
             ${!isWithinBarangay ? `
-              <div class="py-1.5 px-2 bg-rose-50 text-rose-800 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-rose-200 text-center">
+              <div class="py-1 px-1.5 bg-rose-50 text-rose-800 font-bold rounded-lg text-[9.5px] flex items-center justify-center gap-1 border border-rose-200 text-center">
                 <i class="ph ph-prohibit text-rose-600 text-xs shrink-0"></i>
-                <span>Outside Barangay San Rafael — Rescue Within Barangay Only</span>
+                <span>Outside San Rafael</span>
               </div>
             ` : `
             <div class="grid grid-cols-2 gap-1 text-xs">
@@ -1000,17 +990,17 @@
 
               ${(role === 'staff' || role === 'rescuer') ? `
                 ${isAssignedToOther ? `
-                  <div class="py-1.5 px-1.5 bg-slate-100 text-slate-600 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-slate-200 truncate shadow-2xs" title="Assigned to ${handlerName || 'Another Rescuer'}">
+                  <div class="py-1.5 px-1.5 bg-slate-100 text-slate-600 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-slate-200 truncate" title="Assigned to ${handlerName || 'Another Rescuer'}">
                     <i class="ph ph-lock-key text-slate-400 text-xs shrink-0"></i>
-                    <span class="truncate">${handlerName || 'Other Unit'}</span>
+                    <span class="truncate">Assigned</span>
                   </div>
                 ` : (status === 'ACTIVE' || status === 'ACKNOWLEDGED') ? `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESPONDING" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
-                    <i class="ph ph-paper-plane-tilt text-xs shrink-0"></i> Start Rescue
+                    <i class="ph ph-paper-plane-tilt text-xs shrink-0"></i> Rescue
                   </button>
                 ` : status === 'RESPONDING' ? `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESCUED" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
-                    <i class="ph ph-shield-check text-xs shrink-0"></i> Mark Rescued
+                    <i class="ph ph-shield-check text-xs shrink-0"></i> Rescued
                   </button>
                 ` : `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESOLVED" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
@@ -1018,17 +1008,11 @@
                   </button>
                 `}
               ` : `
-                <button type="button" onclick="resolveSosAlert(${sosAlert.id})" class="py-1.5 px-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
-                  <i class="ph ph-check-circle text-xs shrink-0"></i> Mark Resolved
+                <button type="button" onclick="resolveSosAlert('${String(sosAlert.id).replace(/'/g, '')}')" class="py-1.5 px-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
+                  <i class="ph ph-check-circle text-xs shrink-0"></i> Resolve
                 </button>
               `}
             </div>
-
-            ${((role === 'staff' || role === 'rescuer') && status !== 'RESOLVED' && !isAssignedToOther) ? `
-              <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESOLVED" onclick="handleSosLifecycleBtn(this)" class="w-full py-1 px-2 bg-white hover:bg-slate-100 text-slate-700 font-semibold rounded-lg text-[10px] flex items-center justify-center gap-1 transition-all border border-slate-200/90 cursor-pointer active:scale-99">
-                <i class="ph ph-check-square text-xs text-emerald-600 shrink-0"></i> Mark Alert as Fully Resolved
-              </button>
-            ` : ''}
             `}
           </div>
         </div>
@@ -1057,11 +1041,24 @@
         };
 
         const sendDirectLoraSosAck = (statusStr) => {
-          if (window.evakwarLoraClient && window.evakwarLoraClient.connected) {
+          const lora = window.evakwarLoraClient;
+          const isLoraReady = Boolean(lora && (lora.connected || lora.nativeBleActive || lora.nativeUsbActive || (window.AndroidBleBridge && typeof window.AndroidBleBridge.isConnected === 'function' && window.AndroidBleBridge.isConnected())));
+          if (lora && isLoraReady) {
             const rCoords = getResponderGpsCoords();
             const rName = (localStorage.getItem('evw_user_full_name') || 'Rescue Team').replace(/\|/g, '/').slice(0, 24);
-            const ackPkt = `EVW|ACK|${sosId}|0|${statusStr}|${rName}|${Number(rCoords.lat).toFixed(5)},${Number(rCoords.lng).toFixed(5)}`;
-            window.evakwarLoraClient.sendPacket(ackPkt, { loraOnly: true }).catch(() => {});
+            let resId = 0;
+            try {
+              const mMap = (typeof sosMarkersMap !== 'undefined' && sosMarkersMap) || (typeof sosMapMarkers !== 'undefined' && sosMapMarkers) || {};
+              const hit = mMap[`sos_${sosId}`] || mMap[String(sosId)] || Object.values(mMap).find(m => m && String(m.id) === String(sosId));
+              if (hit && hit.resident_id) resId = Number(hit.resident_id) || 0;
+            } catch (_) {}
+            const ackPkt = `EVW|ACK|${sosId}|${resId}|${statusStr}|${rName}|${Number(rCoords.lat).toFixed(5)},${Number(rCoords.lng).toFixed(5)}|END`;
+            lora.sendPacket(ackPkt, { loraOnly: true }).catch(() => {});
+            if (statusStr === 'RESOLVED' || statusStr === 'RESCUED') {
+              setTimeout(() => {
+                lora.sendPacket(ackPkt, { loraOnly: true }).catch(() => {});
+              }, 2200);
+            }
           }
         };
 
@@ -1705,6 +1702,17 @@
         popup.setLngLat([numLng, numLat]).addTo(map);
         if (typeof window.bringMaplibrePopupToFront === 'function') {
           window.bringMaplibrePopupToFront(popup);
+        }
+      }
+
+      // Keep the owning MapLibre marker strictly synchronized with its popup coordinates
+      if (markersDict && typeof markersDict === 'object' && popup) {
+        const owner = Object.values(markersDict).find(item => item && (item.popup === popup || (item.marker && typeof item.marker.getPopup === 'function' && item.marker.getPopup() === popup)));
+        if (owner && owner.marker && typeof owner.marker.setLngLat === 'function') {
+          owner.marker.setLngLat([numLng, numLat]);
+          if (Array.isArray(owner.pos)) owner.pos = [numLng, numLat];
+          if (typeof owner.lat === 'number') owner.lat = numLat;
+          if (typeof owner.lng === 'number') owner.lng = numLng;
         }
       }
 
@@ -3645,7 +3653,9 @@
                 }
               }
 
-              window.dismissGlobalDistressBanner = function(sosId, residentId) {
+              window.__evwShownSosAlerts = window.__evwShownSosAlerts || new Map();
+
+              window.dismissGlobalDistressBanner = function(sosId, residentId, clearCooldown = false) {
                 let banner = null;
                 if (sosId) banner = document.getElementById(`global_sos_banner_${sosId}`);
                 if (!banner && residentId) {
@@ -3653,6 +3663,10 @@
                 }
                 if (!banner && sosId) {
                   banner = document.querySelector(`[data-sos-alert-id="${sosId}"]`);
+                }
+                if (clearCooldown && window.__evwShownSosAlerts) {
+                  if (sosId) window.__evwShownSosAlerts.delete(`id_${sosId}`);
+                  if (residentId) window.__evwShownSosAlerts.delete(`res_${residentId}`);
                 }
                 if (banner) {
                   banner.classList.add('-translate-y-4', 'opacity-0');
@@ -3663,15 +3677,42 @@
               };
 
               window.showGlobalDistressNotification = function(sosData) {
-                if (!sosData) return;
+                if (!sosData) return false;
                 // Strictly block SOS banners on Evacuation Site Staff pages/roles (Admin & Rescuer only)
                 try {
                   const p = (window.location.pathname || '').toLowerCase();
                   const cachedRole = (localStorage.getItem('evw_user_role') || '').toLowerCase();
-                  if (p.includes('/staff') || cachedRole === 'staff') return;
+                  if (p.includes('/staff') || cachedRole === 'staff') return false;
                 } catch (_) {}
                 const sosId = sosData.id || sosData.sos_id || ('temp_' + Date.now());
                 const resId = sosData.resident_id || sosData.residentId || '';
+                const resName = sosData.name || (sosData.first_name ? `${sosData.first_name} ${sosData.last_name || ''}`.trim() : 'Resident in Distress');
+                const normNameKey = resName ? ('name_' + resName.toLowerCase().trim()) : '';
+
+                // Strict 12s deduplication per SOS ID / Resident ID / Name so Wi-Fi + LoRa + duplicate socket events NEVER spam banners or chimes
+                const nowMs = Date.now();
+                const DEDUP_MS = 12000;
+                const keysToCheck = [
+                  sosId ? `id_${sosId}` : null,
+                  resId ? `res_${resId}` : null,
+                  normNameKey || null
+                ].filter(Boolean);
+                const alreadyShown = keysToCheck.some(k => {
+                  const ts = window.__evwShownSosAlerts.get(k);
+                  return ts && (nowMs - ts) < DEDUP_MS;
+                });
+                if (alreadyShown) {
+                  // Silently upgrade truncated name in-place if banner is still visible, without re-animating or re-chiming
+                  const curBanner = document.getElementById(`global_sos_banner_${sosId}`) || (resId ? document.querySelector(`[data-sos-res-id="${resId}"]`) : null);
+                  if (curBanner) {
+                    const nameEl = curBanner.querySelector('.evw-sos-banner-name');
+                    if (nameEl && resName && resName.length > (nameEl.textContent || '').trim().length) {
+                      nameEl.textContent = resName;
+                    }
+                  }
+                  return false;
+                }
+                keysToCheck.forEach(k => window.__evwShownSosAlerts.set(k, nowMs));
 
                 const existingById = document.getElementById(`global_sos_banner_${sosId}`);
                 if (existingById) existingById.remove();
@@ -3680,7 +3721,6 @@
                   if (existingByRes) existingByRes.remove();
                 }
 
-                const resName = sosData.name || (sosData.first_name ? `${sosData.first_name} ${sosData.last_name || ''}`.trim() : 'Resident in Distress');
                 const lat = sosData.latitude || sosData.lat || '';
                 const lng = sosData.longitude || sosData.lng || '';
                 const isLora = (sosData.via && String(sosData.via).includes('LORA')) || sosData.lora_node;
@@ -3714,7 +3754,7 @@
                         <span>Live Distress Signal</span>
                         <span class="inline-block w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                       </div>
-                      <div class="font-extrabold text-xs sm:text-sm truncate text-white leading-tight mt-0.5">${resName}</div>
+                      <div class="evw-sos-banner-name font-extrabold text-xs sm:text-sm truncate text-white leading-tight mt-0.5">${resName}</div>
                       ${barangay ? `<div class="text-[11px] text-red-100/90 font-medium truncate flex items-center gap-1 mt-0.5"><i class="ph ph-map-pin text-xs"></i><span>${barangay}</span></div>` : ''}
                     </div>
                   </div>
@@ -3740,6 +3780,7 @@
                 setTimeout(() => {
                   window.dismissGlobalDistressBanner(sosId, resId);
                 }, 25000);
+                return true;
               };
             }
 
@@ -3779,34 +3820,35 @@
               socket.on('emergency:alert', (d) => { try { fetchNotifications(); if (typeof window.triggerEmergencyAlarm === 'function') window.triggerEmergencyAlarm(d); } catch (_) {} });
               socket.on('alert:broadcast', (d) => { try { fetchNotifications(); if (d && d.title && typeof window.triggerEmergencyAlarm === 'function') window.triggerEmergencyAlarm(d); } catch (_) {} });
 
-              if (isRescuerOrAdmin) {
+              if (isRescuerOrAdmin && !socket._evwGlobalSosBound) {
+                socket._evwGlobalSosBound = true;
 
-              socket.on('sos:new', (data) => {
-                fetchNotifications();
-                if (data) window.showGlobalDistressNotification(data);
-              });
+                socket.on('sos:new', (data) => {
+                  fetchNotifications();
+                  if (data) window.showGlobalDistressNotification(data);
+                });
 
-              socket.on('sos_alert', (data) => {
-                if (data) window.showGlobalDistressNotification(data);
-              });
+                socket.on('sos_alert', (data) => {
+                  if (data) window.showGlobalDistressNotification(data);
+                });
 
-              socket.on('sos:cancel', (data) => {
-                if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
-              });
+                socket.on('sos:cancel', (data) => {
+                  if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                });
 
-              socket.on('sos:resolve', (data) => {
-                if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
-              });
+                socket.on('sos:resolve', (data) => {
+                  if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                });
 
-              socket.on('sos:update_status', (data) => {
-                if (data) {
-                  const status = (data.status || '').toUpperCase();
-                  if (status === 'RESOLVED' || status === 'CANCELLED') {
-                    window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
+                socket.on('sos:update_status', (data) => {
+                  if (data) {
+                    const status = (data.status || '').toUpperCase();
+                    if (status === 'RESOLVED' || status === 'CANCELLED') {
+                      window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                    }
                   }
-                }
-              });
-            }
+                });
+              }
 
             socket.on('checkin:new', () => {
               if (role === 'admin') {
@@ -4288,12 +4330,15 @@
                               : "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-black/20 border border-white/10 text-white";
                           }
                           if (titleEl) {
-                            titleEl.textContent = upperSev === 'GREEN'
-                              ? (alertData.title || "Announcement from Barangay Admin")
+                            const resolvedTitle = upperSev === 'GREEN'
+                              ? String(alertData.title || '').replace(/^Announcement from Barangay Admin$/i, '').trim()
                               : (alertData.title || "Official Emergency Alert");
-                            titleEl.className = isLightCard
-                              ? "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-black/75"
-                              : "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85";
+                            titleEl.textContent = resolvedTitle;
+                            titleEl.className = resolvedTitle
+                              ? (isLightCard
+                                  ? "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-black/75"
+                                  : "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85")
+                              : "hidden";
                           }
                           if (msgEl) {
                             msgEl.textContent = alertData.message || "";
@@ -4336,8 +4381,16 @@
                             if (storedRole) effectiveRole = storedRole;
                           } catch (_) {}
 
-                          // Do NOT play resident emergency siren on Admin or Staff Broadcast sender console
+                          // Never sound emergency alarm when not logged in (guest / welcome / login / register screens have no mute banner!)
                           const pathNow = window.location.pathname || '';
+                          const isGuestOrAuthPage = !effectiveRole || effectiveRole === 'guest' ||
+                            pathNow === '/' || pathNow === '/index.html' ||
+                            /^\/(login|logout|register|download)(\/|\.html|$)/.test(pathNow);
+                          if (isGuestOrAuthPage) {
+                            return;
+                          }
+
+                          // Do NOT play resident emergency siren on Admin or Staff Broadcast sender console
                           if (effectiveRole === 'admin' || pathNow.startsWith('/admin') || pathNow.startsWith('/staff/broadcast')) {
                             if (typeof window.updateSystemAlertBanner === 'function') {
                               window.updateSystemAlertBanner(alertData);
@@ -5132,9 +5185,10 @@
                           console.log('[LoRa Mesh] 🚨 Inbound Resident SOS Packet received:', sosPacket);
 
                           // Normalize fields so both Admin, Staff, and Rescuer maps/banners render it cleanly offline
+                          const canonicalLoraId = sosPacket.id || sosPacket.sosId || sosPacket.sos_id || sosPacket.msgId || ('lora_' + (sosPacket.residentId || sosPacket.resident_id || Date.now()));
                           const normalizedSos = {
-                            id: sosPacket.sosId || sosPacket.msgId || ('lora_' + Date.now()),
-                            sos_id: sosPacket.sosId || sosPacket.msgId || ('lora_' + Date.now()),
+                            id: canonicalLoraId,
+                            sos_id: canonicalLoraId,
                             resident_id: sosPacket.residentId || sosPacket.resident_id || 0,
                             name: sosPacket.name || sosPacket.residentName || sosPacket.sender || 'Resident in Distress',
                             resident_name: sosPacket.name || sosPacket.residentName || sosPacket.sender || 'Resident in Distress',
@@ -5152,10 +5206,11 @@
                           try {
                             let storedSos = JSON.parse(localStorage.getItem('evw_offline_lora_sos_alerts') || '[]');
                             if (!Array.isArray(storedSos)) storedSos = [];
+                            const normResId = Number(normalizedSos.resident_id || 0);
                             if (normalizedSos.status === 'CANCELLED') {
-                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id) && String(a.resident_id) !== String(normalizedSos.resident_id));
+                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id) && !(normResId && Number(a.resident_id || a.residentId || 0) === normResId));
                             } else {
-                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id));
+                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id) && !(normResId && Number(a.resident_id || a.residentId || 0) === normResId));
                               storedSos.unshift(normalizedSos);
                             }
                             localStorage.setItem('evw_offline_lora_sos_alerts', JSON.stringify(storedSos.slice(0, 30)));
@@ -5199,17 +5254,19 @@
                               ? '/admin/evacuation'
                               : '/rescuer/map';
 
-                            // Trigger Admin/Staff global distress pop-up notification banner + chime
+                            // Trigger Admin/Staff global distress pop-up notification banner + chime (deduplicated against Wi-Fi SOS!)
+                            let isFreshDistress = true;
                             if (normalizedSos.status === 'CANCELLED') {
+                              isFreshDistress = false;
                               if (typeof window.dismissGlobalDistressBanner === 'function') {
-                                try { window.dismissGlobalDistressBanner(normalizedSos.id, normalizedSos.resident_id); } catch (_) {}
+                                try { window.dismissGlobalDistressBanner(normalizedSos.id, normalizedSos.resident_id, true); } catch (_) {}
                               }
                             } else if (typeof window.showGlobalDistressNotification === 'function') {
-                              try { window.showGlobalDistressNotification(normalizedSos); } catch (_) {}
+                              try { isFreshDistress = window.showGlobalDistressNotification(normalizedSos) !== false; } catch (_) {}
                             }
 
-                            // Sound emergency tone if siren available
-                            if (typeof window.triggerEmergencyAlarm === 'function' && normalizedSos.status !== 'CANCELLED') {
+                            // Sound emergency tone ONLY once for a fresh SOS (never replay if Wi-Fi already alerted!)
+                            if (isFreshDistress && typeof window.triggerEmergencyAlarm === 'function' && normalizedSos.status !== 'CANCELLED') {
                               window.triggerEmergencyAlarm({
                                 id: 'lora_sos_' + normalizedSos.id,
                                 title: `🚨 RESIDENT SOS: ${residentName.toUpperCase()}`,
@@ -5270,8 +5327,17 @@
                           if (window.__seenWeatherNotifIds.has(alertId)) return;
                           window.__seenWeatherNotifIds.add(alertId);
 
-                          const title = '🌤️ LoRa Weather Sensor Update';
-                          const message = weatherAlert.message || 'Tap to view live sensor telemetry.';
+                          const alertTimeDate = new Date(weatherAlert.sent_at || weatherAlert.updatedAt || weatherAlert.timestampMs || Date.now());
+                          const alertTimeStr = isNaN(alertTimeDate.getTime())
+                            ? new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+                            : alertTimeDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                          const title = `🌤️ LoRa Weather Sensor Update • ${alertTimeStr}`;
+                          const rawMsg = weatherAlert.message || (
+                            weatherAlert.temperature != null
+                              ? `Temp ${Number(weatherAlert.temperature).toFixed(1)}°C • Humidity ${weatherAlert.humidity != null ? Math.round(Number(weatherAlert.humidity)) + '%' : '--'} • Pressure ${weatherAlert.pressure != null ? Number(weatherAlert.pressure).toFixed(1) + ' hPa' : '--'}`
+                              : 'Tap to view live sensor telemetry.'
+                          );
+                          const message = /as of /i.test(rawMsg) ? rawMsg : `As of ${alertTimeStr} • ${rawMsg}`;
                           const targetUrl = resolveWeatherPageUrl();
 
                           // Persist latest reading to localStorage so Weather page reflects it offline too
@@ -5690,10 +5756,10 @@
     <!-- Offline State Card (Shown when Relay is OFFLINE - hides all sensor values) -->
     <div id="lwsOfflineStateBox" class="bg-white border border-slate-200/90 rounded-2xl p-8 text-center shadow-xs">
       <div class="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-200 text-rose-500 flex items-center justify-center text-xl mx-auto mb-2.5">
-        <i class="ph ph-wifi-slash"></i>
+        <i class="ph ph-broadcast"></i>
       </div>
-      <div class="text-sm font-bold text-slate-800">Relay Offline</div>
-      <div class="text-xs text-slate-400 mt-0.5">No live sensor data available</div>
+      <div id="lwsOfflineTitle" class="text-sm font-bold text-slate-800">Relay Offline</div>
+      <div id="lwsOfflineSubtitle" class="text-xs text-slate-400 mt-0.5">No live sensor data received yet over 433.875 MHz LoRa or Wi-Fi</div>
     </div>
 
     <!-- Minimalist 4-Card Sensor Data Grid (Hidden when Relay is OFFLINE) -->
@@ -5825,12 +5891,22 @@
       const liveHist = document.getElementById('lwsLiveHistoryCard');
 
       if (!isRelayOnline || !rawCurrent) {
+        const lora = window.evakwarLoraClient;
+        const isLoraLinked = Boolean(lora && lora.connected && (lora.transport === 'USB_SERIAL' || lora.transport === 'BLE'));
         if (srcBadge) {
-          srcBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200';
-          srcBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Offline</span>`;
+          srcBadge.className = isLoraLinked
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-50 text-amber-700 border border-amber-200'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-50 text-rose-700 border border-rose-200';
+          srcBadge.innerHTML = isLoraLinked
+            ? `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span>Listening (433MHz)</span>`
+            : `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Offline</span>`;
         }
         setTxt('lwsUpdatedLabel', 'Status');
-        setTxt('lwsUpdatedAt', 'Offline');
+        setTxt('lwsUpdatedAt', isLoraLinked ? 'Polling LoRa...' : 'Offline');
+        setTxt('lwsOfflineTitle', isLoraLinked ? 'Waiting for Relay Sensor over 433.875 MHz LoRa' : 'Relay Offline');
+        setTxt('lwsOfflineSubtitle', isLoraLinked
+          ? 'Hall/LoRa node is connected — polling Relay (!0f778ab0) for AHT20 + BMP280 telemetry over 433.875 MHz RF. Tap Refresh to poll again.'
+          : 'No live sensor data received yet over 433.875 MHz LoRa or Wi-Fi');
         setTxt('lwsTempValue', '--');
         setTxt('lwsHumidityValue', '--');
         setTxt('lwsPressureValue', '--');
@@ -6013,12 +6089,13 @@
       }
     };
 
-    window.evwRefreshSensorWeather = async function (btn) {
+    window.evwRefreshSensorWeather = async function (btn, isUserClick = false) {
       const icon = document.getElementById('lwsRefreshIcon');
       if (icon) icon.classList.add('animate-spin');
       if (btn) btn.disabled = true;
       try {
-        if (window.evakwarLoraClient && typeof window.evakwarLoraClient.requestRelayWeatherTelemetry === 'function') {
+        // Only transmit an on-demand 433.875 MHz RF telemetry poll when user taps Refresh (prevents 20s airtime flooding!)
+        if ((isUserClick || Boolean(btn)) && window.evakwarLoraClient && typeof window.evakwarLoraClient.requestRelayWeatherTelemetry === 'function') {
           window.evakwarLoraClient.requestRelayWeatherTelemetry().catch(() => {});
         }
 
@@ -6072,10 +6149,13 @@
         const params = new URLSearchParams(window.location.search || '');
         window.evwSwitchWeatherView(params.get('view') === 'sensor' ? 'sensor' : 'viz');
       }
-      window.evwRefreshSensorWeather();
+      window.evwRefreshSensorWeather(null, false);
       setInterval(() => {
-        if (navigator.onLine) window.evwRefreshSensorWeather();
-        else renderSensorDashboard();
+        if (navigator.onLine) {
+          window.evwRefreshSensorWeather(null, false);
+        } else {
+          renderSensorDashboard();
+        }
       }, 20000);
     });
   })();

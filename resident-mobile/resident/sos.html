@@ -909,88 +909,78 @@
         : 'Auto-Assigned (Nearest Rescuer)';
 
       return `
-        <div class="font-sans w-[248px] sm:w-[258px] bg-white text-slate-800 p-0 m-0 overflow-hidden leading-tight">
+        <div class="font-sans w-[216px] sm:w-[228px] bg-white text-slate-800 p-0 m-0 overflow-hidden leading-tight">
           <!-- Compact Emergency Distress Header -->
-          <div class="px-2.5 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white pr-7 shadow-xs">
+          <div class="px-2 py-1.5 bg-gradient-to-r from-red-600 via-rose-600 to-red-600 text-white pr-6 shadow-xs">
             <div class="flex items-center justify-between gap-1 mb-0.5">
-              <div class="flex items-center gap-1 text-[10px] font-black tracking-wider uppercase">
-                <span class="relative flex h-2 w-2 shrink-0">
+              <div class="flex items-center gap-1 text-[9.5px] font-black tracking-wider uppercase">
+                <span class="relative flex h-1.5 w-1.5 shrink-0">
                   <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
+                  <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
                 </span>
-                <span class="truncate">SOS EMERGENCY</span>
+                <span class="truncate">SOS</span>
               </div>
-              <span class="px-1.5 py-0.5 rounded ${statusBadgeClass} text-[9px] font-black uppercase tracking-tight shadow-xs shrink-0">
+              <span class="px-1.5 py-0.5 rounded ${statusBadgeClass} text-[8.5px] font-black uppercase tracking-tight shadow-xs shrink-0">
                 ${statusDisplayLabel}
               </span>
             </div>
-            <div class="text-[9.5px] text-red-100 font-medium flex items-center justify-between gap-1 opacity-95">
-              <span><i class="ph ph-clock text-[9.5px]"></i> ${timeStr}</span>
+            <div class="text-[9px] text-red-100 font-medium flex items-center justify-between gap-1 opacity-95">
+              <span><i class="ph ph-clock text-[9px]"></i> ${timeStr}</span>
               ${distBadgeText ? `<span class="font-extrabold bg-black/25 px-1.5 py-0.5 rounded text-white">${distBadgeText}</span>` : ''}
             </div>
           </div>
 
           <!-- Resident Card & Information Details -->
-          <div class="p-2 space-y-1.5">
+          <div class="p-1.5 space-y-1">
             <!-- Resident Name & Contact -->
-            <div class="flex items-center gap-2 bg-slate-50/90 p-1.5 rounded-xl border border-slate-200/70">
+            <div class="flex items-center gap-1.5 bg-slate-50/90 p-1.5 rounded-lg border border-slate-200/70">
               ${photoHtml}
               <div class="min-w-0 flex-1">
-                <h4 class="font-bold text-slate-900 text-xs truncate leading-snug">${resName}</h4>
+                <h4 class="font-bold text-slate-900 text-[11.5px] truncate leading-snug">${resName}</h4>
                 ${contactNum ? `
-                  <a href="tel:${contactNum}" class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-blue-600 hover:text-blue-800 font-mono leading-none mt-0.5">
-                    <i class="ph ph-phone text-[9.5px]"></i> ${contactNum}
+                  <a href="tel:${contactNum}" class="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-800 font-mono leading-none mt-0.5">
+                    <i class="ph ph-phone text-[9px]"></i> ${contactNum}
                   </a>
-                ` : `<span class="text-[10px] text-slate-400 font-medium italic block leading-none mt-0.5">No contact provided</span>`}
+                ` : `<span class="text-[9.5px] text-slate-400 font-medium italic block leading-none mt-0.5">No contact</span>`}
               </div>
             </div>
 
             <!-- GPS Coordinates & Accuracy Badge -->
-            <div class="bg-blue-50/70 rounded-xl px-2 py-1.5 border border-blue-100/90 flex items-center justify-between text-[10.5px]">
+            <div class="bg-blue-50/70 rounded-lg px-2 py-1 border border-blue-100/90 flex items-center justify-between text-[10px]">
               <div class="flex items-center gap-1 font-mono font-bold text-blue-950">
-                <i class="ph ph-crosshair text-blue-600 text-xs shrink-0"></i>
+                <i class="ph ph-crosshair text-blue-600 text-[11px] shrink-0"></i>
                 <span class="tracking-tight">${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
               </div>
-              <div class="text-[9.5px] font-bold text-slate-500 bg-white/80 px-1 py-0.5 rounded border border-blue-100/60 shadow-2xs">
+              <div class="text-[9px] font-bold text-slate-500 bg-white/80 px-1 py-0.5 rounded border border-blue-100/60">
                 ±${accuracy}m
               </div>
             </div>
 
-            <!-- User-Friendly Auto-Assignment & Situation Card -->
+            <!-- Compact Assignment Status -->
             ${(handlerName || status !== 'ACTIVE') ? `
-              <div class="bg-emerald-50/90 rounded-xl px-2 py-1.5 border border-emerald-200 text-[10px] space-y-1">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-extrabold text-emerald-800 flex items-center gap-1">
-                    <i class="ph ph-sparkle-fill text-emerald-600 text-[11px]"></i>
-                    ${status === 'RESPONDING' ? 'Rescuer En Route' : (status === 'RESCUED' ? 'Resident Rescued' : assignmentModeLabel)}
-                  </span>
+              <div class="bg-emerald-50/90 rounded-lg px-2 py-1 border border-emerald-200 text-[9.5px] flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${handlerAvatarHtml}
+                  <span class="font-extrabold text-slate-900 truncate">${handlerName || 'Rescuer'}${isMine ? ' (You)' : ''}</span>
                 </div>
-                <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-emerald-200/70">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    ${handlerAvatarHtml}
-                    <span class="font-extrabold text-slate-900 truncate text-[10.5px]">${handlerName || 'Assigned Rescuer'}${isMine ? ' (You)' : ''}</span>
-                  </div>
-                  <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-black text-[8.5px] uppercase shrink-0">
-                    ${status === 'RESPONDING' ? 'DISPATCHED' : (status === 'RESCUED' ? 'ON SITE' : 'ASSIGNED')}
-                  </span>
-                </div>
+                <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-black text-[8px] uppercase shrink-0">
+                  ${status === 'RESPONDING' ? 'EN ROUTE' : (status === 'RESCUED' ? 'RESCUED' : 'ASSIGNED')}
+                </span>
               </div>
             ` : `
-              <div class="bg-amber-50/90 rounded-xl px-2 py-1.5 border border-amber-200/80 text-[10px] flex items-center justify-between">
-                <span class="text-amber-900 font-bold flex items-center gap-1">
-                  <i class="ph ph-radar text-amber-600 text-xs"></i>
-                  Auto-Assigning Nearest Rescuer...
-                </span>
+              <div class="bg-amber-50/90 rounded-lg px-2 py-1 border border-amber-200/80 text-[9.5px] flex items-center gap-1 text-amber-900 font-bold">
+                <i class="ph ph-radar text-amber-600 text-xs shrink-0"></i>
+                <span class="truncate">Assigning rescuer...</span>
               </div>
             `}
           </div>
 
-          <!-- Dispatch Toolbar -->
-          <div class="px-2 pb-2 pt-1.5 bg-slate-50/90 border-t border-slate-100 space-y-1">
+          <!-- Compact 1-Word Action Buttons -->
+          <div class="px-1.5 pb-1.5 pt-1 bg-slate-50/90 border-t border-slate-100">
             ${!isWithinBarangay ? `
-              <div class="py-1.5 px-2 bg-rose-50 text-rose-800 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-rose-200 text-center">
+              <div class="py-1 px-1.5 bg-rose-50 text-rose-800 font-bold rounded-lg text-[9.5px] flex items-center justify-center gap-1 border border-rose-200 text-center">
                 <i class="ph ph-prohibit text-rose-600 text-xs shrink-0"></i>
-                <span>Outside Barangay San Rafael — Rescue Within Barangay Only</span>
+                <span>Outside San Rafael</span>
               </div>
             ` : `
             <div class="grid grid-cols-2 gap-1 text-xs">
@@ -1000,17 +990,17 @@
 
               ${(role === 'staff' || role === 'rescuer') ? `
                 ${isAssignedToOther ? `
-                  <div class="py-1.5 px-1.5 bg-slate-100 text-slate-600 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-slate-200 truncate shadow-2xs" title="Assigned to ${handlerName || 'Another Rescuer'}">
+                  <div class="py-1.5 px-1.5 bg-slate-100 text-slate-600 font-bold rounded-lg text-[10px] flex items-center justify-center gap-1 border border-slate-200 truncate" title="Assigned to ${handlerName || 'Another Rescuer'}">
                     <i class="ph ph-lock-key text-slate-400 text-xs shrink-0"></i>
-                    <span class="truncate">${handlerName || 'Other Unit'}</span>
+                    <span class="truncate">Assigned</span>
                   </div>
                 ` : (status === 'ACTIVE' || status === 'ACKNOWLEDGED') ? `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESPONDING" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
-                    <i class="ph ph-paper-plane-tilt text-xs shrink-0"></i> Start Rescue
+                    <i class="ph ph-paper-plane-tilt text-xs shrink-0"></i> Rescue
                   </button>
                 ` : status === 'RESPONDING' ? `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESCUED" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
-                    <i class="ph ph-shield-check text-xs shrink-0"></i> Mark Rescued
+                    <i class="ph ph-shield-check text-xs shrink-0"></i> Rescued
                   </button>
                 ` : `
                   <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESOLVED" onclick="handleSosLifecycleBtn(this)" class="py-1.5 px-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-[10.5px] flex items-center justify-center gap-1 shadow-xs transition-all truncate cursor-pointer active:scale-98">
@@ -1018,17 +1008,11 @@
                   </button>
                 `}
               ` : `
-                <button type="button" onclick="resolveSosAlert(${sosAlert.id})" class="py-1.5 px-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
-                  <i class="ph ph-check-circle text-xs shrink-0"></i> Mark Resolved
+                <button type="button" onclick="resolveSosAlert('${String(sosAlert.id).replace(/'/g, '')}')" class="py-1.5 px-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
+                  <i class="ph ph-check-circle text-xs shrink-0"></i> Resolve
                 </button>
               `}
             </div>
-
-            ${((role === 'staff' || role === 'rescuer') && status !== 'RESOLVED' && !isAssignedToOther) ? `
-              <button type="button" data-sos-id="${sosAlert.id}" data-next-status="RESOLVED" onclick="handleSosLifecycleBtn(this)" class="w-full py-1 px-2 bg-white hover:bg-slate-100 text-slate-700 font-semibold rounded-lg text-[10px] flex items-center justify-center gap-1 transition-all border border-slate-200/90 cursor-pointer active:scale-99">
-                <i class="ph ph-check-square text-xs text-emerald-600 shrink-0"></i> Mark Alert as Fully Resolved
-              </button>
-            ` : ''}
             `}
           </div>
         </div>
@@ -1057,11 +1041,24 @@
         };
 
         const sendDirectLoraSosAck = (statusStr) => {
-          if (window.evakwarLoraClient && window.evakwarLoraClient.connected) {
+          const lora = window.evakwarLoraClient;
+          const isLoraReady = Boolean(lora && (lora.connected || lora.nativeBleActive || lora.nativeUsbActive || (window.AndroidBleBridge && typeof window.AndroidBleBridge.isConnected === 'function' && window.AndroidBleBridge.isConnected())));
+          if (lora && isLoraReady) {
             const rCoords = getResponderGpsCoords();
             const rName = (localStorage.getItem('evw_user_full_name') || 'Rescue Team').replace(/\|/g, '/').slice(0, 24);
-            const ackPkt = `EVW|ACK|${sosId}|0|${statusStr}|${rName}|${Number(rCoords.lat).toFixed(5)},${Number(rCoords.lng).toFixed(5)}`;
-            window.evakwarLoraClient.sendPacket(ackPkt, { loraOnly: true }).catch(() => {});
+            let resId = 0;
+            try {
+              const mMap = (typeof sosMarkersMap !== 'undefined' && sosMarkersMap) || (typeof sosMapMarkers !== 'undefined' && sosMapMarkers) || {};
+              const hit = mMap[`sos_${sosId}`] || mMap[String(sosId)] || Object.values(mMap).find(m => m && String(m.id) === String(sosId));
+              if (hit && hit.resident_id) resId = Number(hit.resident_id) || 0;
+            } catch (_) {}
+            const ackPkt = `EVW|ACK|${sosId}|${resId}|${statusStr}|${rName}|${Number(rCoords.lat).toFixed(5)},${Number(rCoords.lng).toFixed(5)}|END`;
+            lora.sendPacket(ackPkt, { loraOnly: true }).catch(() => {});
+            if (statusStr === 'RESOLVED' || statusStr === 'RESCUED') {
+              setTimeout(() => {
+                lora.sendPacket(ackPkt, { loraOnly: true }).catch(() => {});
+              }, 2200);
+            }
           }
         };
 
@@ -1705,6 +1702,17 @@
         popup.setLngLat([numLng, numLat]).addTo(map);
         if (typeof window.bringMaplibrePopupToFront === 'function') {
           window.bringMaplibrePopupToFront(popup);
+        }
+      }
+
+      // Keep the owning MapLibre marker strictly synchronized with its popup coordinates
+      if (markersDict && typeof markersDict === 'object' && popup) {
+        const owner = Object.values(markersDict).find(item => item && (item.popup === popup || (item.marker && typeof item.marker.getPopup === 'function' && item.marker.getPopup() === popup)));
+        if (owner && owner.marker && typeof owner.marker.setLngLat === 'function') {
+          owner.marker.setLngLat([numLng, numLat]);
+          if (Array.isArray(owner.pos)) owner.pos = [numLng, numLat];
+          if (typeof owner.lat === 'number') owner.lat = numLat;
+          if (typeof owner.lng === 'number') owner.lng = numLng;
         }
       }
 
@@ -3641,7 +3649,9 @@
                 }
               }
 
-              window.dismissGlobalDistressBanner = function(sosId, residentId) {
+              window.__evwShownSosAlerts = window.__evwShownSosAlerts || new Map();
+
+              window.dismissGlobalDistressBanner = function(sosId, residentId, clearCooldown = false) {
                 let banner = null;
                 if (sosId) banner = document.getElementById(`global_sos_banner_${sosId}`);
                 if (!banner && residentId) {
@@ -3649,6 +3659,10 @@
                 }
                 if (!banner && sosId) {
                   banner = document.querySelector(`[data-sos-alert-id="${sosId}"]`);
+                }
+                if (clearCooldown && window.__evwShownSosAlerts) {
+                  if (sosId) window.__evwShownSosAlerts.delete(`id_${sosId}`);
+                  if (residentId) window.__evwShownSosAlerts.delete(`res_${residentId}`);
                 }
                 if (banner) {
                   banner.classList.add('-translate-y-4', 'opacity-0');
@@ -3659,15 +3673,42 @@
               };
 
               window.showGlobalDistressNotification = function(sosData) {
-                if (!sosData) return;
+                if (!sosData) return false;
                 // Strictly block SOS banners on Evacuation Site Staff pages/roles (Admin & Rescuer only)
                 try {
                   const p = (window.location.pathname || '').toLowerCase();
                   const cachedRole = (localStorage.getItem('evw_user_role') || '').toLowerCase();
-                  if (p.includes('/staff') || cachedRole === 'staff') return;
+                  if (p.includes('/staff') || cachedRole === 'staff') return false;
                 } catch (_) {}
                 const sosId = sosData.id || sosData.sos_id || ('temp_' + Date.now());
                 const resId = sosData.resident_id || sosData.residentId || '';
+                const resName = sosData.name || (sosData.first_name ? `${sosData.first_name} ${sosData.last_name || ''}`.trim() : 'Resident in Distress');
+                const normNameKey = resName ? ('name_' + resName.toLowerCase().trim()) : '';
+
+                // Strict 12s deduplication per SOS ID / Resident ID / Name so Wi-Fi + LoRa + duplicate socket events NEVER spam banners or chimes
+                const nowMs = Date.now();
+                const DEDUP_MS = 12000;
+                const keysToCheck = [
+                  sosId ? `id_${sosId}` : null,
+                  resId ? `res_${resId}` : null,
+                  normNameKey || null
+                ].filter(Boolean);
+                const alreadyShown = keysToCheck.some(k => {
+                  const ts = window.__evwShownSosAlerts.get(k);
+                  return ts && (nowMs - ts) < DEDUP_MS;
+                });
+                if (alreadyShown) {
+                  // Silently upgrade truncated name in-place if banner is still visible, without re-animating or re-chiming
+                  const curBanner = document.getElementById(`global_sos_banner_${sosId}`) || (resId ? document.querySelector(`[data-sos-res-id="${resId}"]`) : null);
+                  if (curBanner) {
+                    const nameEl = curBanner.querySelector('.evw-sos-banner-name');
+                    if (nameEl && resName && resName.length > (nameEl.textContent || '').trim().length) {
+                      nameEl.textContent = resName;
+                    }
+                  }
+                  return false;
+                }
+                keysToCheck.forEach(k => window.__evwShownSosAlerts.set(k, nowMs));
 
                 const existingById = document.getElementById(`global_sos_banner_${sosId}`);
                 if (existingById) existingById.remove();
@@ -3676,7 +3717,6 @@
                   if (existingByRes) existingByRes.remove();
                 }
 
-                const resName = sosData.name || (sosData.first_name ? `${sosData.first_name} ${sosData.last_name || ''}`.trim() : 'Resident in Distress');
                 const lat = sosData.latitude || sosData.lat || '';
                 const lng = sosData.longitude || sosData.lng || '';
                 const isLora = (sosData.via && String(sosData.via).includes('LORA')) || sosData.lora_node;
@@ -3710,7 +3750,7 @@
                         <span>Live Distress Signal</span>
                         <span class="inline-block w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
                       </div>
-                      <div class="font-extrabold text-xs sm:text-sm truncate text-white leading-tight mt-0.5">${resName}</div>
+                      <div class="evw-sos-banner-name font-extrabold text-xs sm:text-sm truncate text-white leading-tight mt-0.5">${resName}</div>
                       ${barangay ? `<div class="text-[11px] text-red-100/90 font-medium truncate flex items-center gap-1 mt-0.5"><i class="ph ph-map-pin text-xs"></i><span>${barangay}</span></div>` : ''}
                     </div>
                   </div>
@@ -3736,6 +3776,7 @@
                 setTimeout(() => {
                   window.dismissGlobalDistressBanner(sosId, resId);
                 }, 25000);
+                return true;
               };
             }
 
@@ -3775,34 +3816,35 @@
               socket.on('emergency:alert', (d) => { try { fetchNotifications(); if (typeof window.triggerEmergencyAlarm === 'function') window.triggerEmergencyAlarm(d); } catch (_) {} });
               socket.on('alert:broadcast', (d) => { try { fetchNotifications(); if (d && d.title && typeof window.triggerEmergencyAlarm === 'function') window.triggerEmergencyAlarm(d); } catch (_) {} });
 
-              if (isRescuerOrAdmin) {
+              if (isRescuerOrAdmin && !socket._evwGlobalSosBound) {
+                socket._evwGlobalSosBound = true;
 
-              socket.on('sos:new', (data) => {
-                fetchNotifications();
-                if (data) window.showGlobalDistressNotification(data);
-              });
+                socket.on('sos:new', (data) => {
+                  fetchNotifications();
+                  if (data) window.showGlobalDistressNotification(data);
+                });
 
-              socket.on('sos_alert', (data) => {
-                if (data) window.showGlobalDistressNotification(data);
-              });
+                socket.on('sos_alert', (data) => {
+                  if (data) window.showGlobalDistressNotification(data);
+                });
 
-              socket.on('sos:cancel', (data) => {
-                if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
-              });
+                socket.on('sos:cancel', (data) => {
+                  if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                });
 
-              socket.on('sos:resolve', (data) => {
-                if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
-              });
+                socket.on('sos:resolve', (data) => {
+                  if (data) window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                });
 
-              socket.on('sos:update_status', (data) => {
-                if (data) {
-                  const status = (data.status || '').toUpperCase();
-                  if (status === 'RESOLVED' || status === 'CANCELLED') {
-                    window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId);
+                socket.on('sos:update_status', (data) => {
+                  if (data) {
+                    const status = (data.status || '').toUpperCase();
+                    if (status === 'RESOLVED' || status === 'CANCELLED') {
+                      window.dismissGlobalDistressBanner(data.id || data.sos_id, data.resident_id || data.residentId, true);
+                    }
                   }
-                }
-              });
-            }
+                });
+              }
 
             socket.on('checkin:new', () => {
               if (role === 'admin') {
@@ -4284,12 +4326,15 @@
                               : "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-black/20 border border-white/10 text-white";
                           }
                           if (titleEl) {
-                            titleEl.textContent = upperSev === 'GREEN'
-                              ? (alertData.title || "Announcement from Barangay Admin")
+                            const resolvedTitle = upperSev === 'GREEN'
+                              ? String(alertData.title || '').replace(/^Announcement from Barangay Admin$/i, '').trim()
                               : (alertData.title || "Official Emergency Alert");
-                            titleEl.className = isLightCard
-                              ? "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-black/75"
-                              : "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85";
+                            titleEl.textContent = resolvedTitle;
+                            titleEl.className = resolvedTitle
+                              ? (isLightCard
+                                  ? "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-black/75"
+                                  : "text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85")
+                              : "hidden";
                           }
                           if (msgEl) {
                             msgEl.textContent = alertData.message || "";
@@ -4332,8 +4377,16 @@
                             if (storedRole) effectiveRole = storedRole;
                           } catch (_) {}
 
-                          // Do NOT play resident emergency siren on Admin or Staff Broadcast sender console
+                          // Never sound emergency alarm when not logged in (guest / welcome / login / register screens have no mute banner!)
                           const pathNow = window.location.pathname || '';
+                          const isGuestOrAuthPage = !effectiveRole || effectiveRole === 'guest' ||
+                            pathNow === '/' || pathNow === '/index.html' ||
+                            /^\/(login|logout|register|download)(\/|\.html|$)/.test(pathNow);
+                          if (isGuestOrAuthPage) {
+                            return;
+                          }
+
+                          // Do NOT play resident emergency siren on Admin or Staff Broadcast sender console
                           if (effectiveRole === 'admin' || pathNow.startsWith('/admin') || pathNow.startsWith('/staff/broadcast')) {
                             if (typeof window.updateSystemAlertBanner === 'function') {
                               window.updateSystemAlertBanner(alertData);
@@ -5128,9 +5181,10 @@
                           console.log('[LoRa Mesh] 🚨 Inbound Resident SOS Packet received:', sosPacket);
 
                           // Normalize fields so both Admin, Staff, and Rescuer maps/banners render it cleanly offline
+                          const canonicalLoraId = sosPacket.id || sosPacket.sosId || sosPacket.sos_id || sosPacket.msgId || ('lora_' + (sosPacket.residentId || sosPacket.resident_id || Date.now()));
                           const normalizedSos = {
-                            id: sosPacket.sosId || sosPacket.msgId || ('lora_' + Date.now()),
-                            sos_id: sosPacket.sosId || sosPacket.msgId || ('lora_' + Date.now()),
+                            id: canonicalLoraId,
+                            sos_id: canonicalLoraId,
                             resident_id: sosPacket.residentId || sosPacket.resident_id || 0,
                             name: sosPacket.name || sosPacket.residentName || sosPacket.sender || 'Resident in Distress',
                             resident_name: sosPacket.name || sosPacket.residentName || sosPacket.sender || 'Resident in Distress',
@@ -5148,10 +5202,11 @@
                           try {
                             let storedSos = JSON.parse(localStorage.getItem('evw_offline_lora_sos_alerts') || '[]');
                             if (!Array.isArray(storedSos)) storedSos = [];
+                            const normResId = Number(normalizedSos.resident_id || 0);
                             if (normalizedSos.status === 'CANCELLED') {
-                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id) && String(a.resident_id) !== String(normalizedSos.resident_id));
+                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id) && !(normResId && Number(a.resident_id || a.residentId || 0) === normResId));
                             } else {
-                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id));
+                              storedSos = storedSos.filter(a => String(a.id) !== String(normalizedSos.id) && !(normResId && Number(a.resident_id || a.residentId || 0) === normResId));
                               storedSos.unshift(normalizedSos);
                             }
                             localStorage.setItem('evw_offline_lora_sos_alerts', JSON.stringify(storedSos.slice(0, 30)));
@@ -5195,17 +5250,19 @@
                               ? '/admin/evacuation'
                               : '/rescuer/map';
 
-                            // Trigger Admin/Staff global distress pop-up notification banner + chime
+                            // Trigger Admin/Staff global distress pop-up notification banner + chime (deduplicated against Wi-Fi SOS!)
+                            let isFreshDistress = true;
                             if (normalizedSos.status === 'CANCELLED') {
+                              isFreshDistress = false;
                               if (typeof window.dismissGlobalDistressBanner === 'function') {
-                                try { window.dismissGlobalDistressBanner(normalizedSos.id, normalizedSos.resident_id); } catch (_) {}
+                                try { window.dismissGlobalDistressBanner(normalizedSos.id, normalizedSos.resident_id, true); } catch (_) {}
                               }
                             } else if (typeof window.showGlobalDistressNotification === 'function') {
-                              try { window.showGlobalDistressNotification(normalizedSos); } catch (_) {}
+                              try { isFreshDistress = window.showGlobalDistressNotification(normalizedSos) !== false; } catch (_) {}
                             }
 
-                            // Sound emergency tone if siren available
-                            if (typeof window.triggerEmergencyAlarm === 'function' && normalizedSos.status !== 'CANCELLED') {
+                            // Sound emergency tone ONLY once for a fresh SOS (never replay if Wi-Fi already alerted!)
+                            if (isFreshDistress && typeof window.triggerEmergencyAlarm === 'function' && normalizedSos.status !== 'CANCELLED') {
                               window.triggerEmergencyAlarm({
                                 id: 'lora_sos_' + normalizedSos.id,
                                 title: `🚨 RESIDENT SOS: ${residentName.toUpperCase()}`,
@@ -5266,8 +5323,17 @@
                           if (window.__seenWeatherNotifIds.has(alertId)) return;
                           window.__seenWeatherNotifIds.add(alertId);
 
-                          const title = '🌤️ LoRa Weather Sensor Update';
-                          const message = weatherAlert.message || 'Tap to view live sensor telemetry.';
+                          const alertTimeDate = new Date(weatherAlert.sent_at || weatherAlert.updatedAt || weatherAlert.timestampMs || Date.now());
+                          const alertTimeStr = isNaN(alertTimeDate.getTime())
+                            ? new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+                            : alertTimeDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+                          const title = `🌤️ LoRa Weather Sensor Update • ${alertTimeStr}`;
+                          const rawMsg = weatherAlert.message || (
+                            weatherAlert.temperature != null
+                              ? `Temp ${Number(weatherAlert.temperature).toFixed(1)}°C • Humidity ${weatherAlert.humidity != null ? Math.round(Number(weatherAlert.humidity)) + '%' : '--'} • Pressure ${weatherAlert.pressure != null ? Number(weatherAlert.pressure).toFixed(1) + ' hPa' : '--'}`
+                              : 'Tap to view live sensor telemetry.'
+                          );
+                          const message = /as of /i.test(rawMsg) ? rawMsg : `As of ${alertTimeStr} • ${rawMsg}`;
                           const targetUrl = resolveWeatherPageUrl();
 
                           // Persist latest reading to localStorage so Weather page reflects it offline too
@@ -5616,74 +5682,60 @@
   </aside>
 
       <main class="app-content flex flex-col min-h-screen bg-slate-50 relative pb-40 lg:pb-12 overflow-x-hidden">
-        <div class="max-w-7xl mx-auto space-y-6 flex-1 w-full px-4 sm:px-6 py-4">
-
-
-          <!-- Minimalist LoRa Mesh & Network Status Strip -->
-          <div id="loraMeshStatusStrip" onclick="window.openLoraHardwarePicker && window.openLoraHardwarePicker()"
-            class="rounded-xl bg-slate-900/90 text-white px-3.5 py-2.5 border border-slate-800 shadow-xs flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-slate-900 transition-colors"
-            title="Tap for LoRa Hardware connection options">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span id="loraStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
-              <div class="flex items-center gap-2 truncate">
-                <span id="loraStatusTitle" class="font-bold text-white text-xs">LoRa Mesh Standby</span>
-                <span class="text-slate-500 text-[11px] hidden sm:inline">•</span>
-                <span id="loraStatusSubtitle" class="text-slate-400 text-[11px] truncate">433.875 MHz Emergency Backup</span>
-              </div>
-            </div>
-            <div id="loraStatusBadgeContainer" class="shrink-0 flex items-center gap-2">
-              <span id="webLoraStatusBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Online (Wi-Fi)
-              </span>
-            </div>
-          </div>
+        <div class="max-w-7xl mx-auto space-y-5 flex-1 w-full px-4 sm:px-6 py-4">
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- SOS Trigger Card -->
-            <div
-              class="lg:col-span-5 card p-6 sm:p-8 flex flex-col items-center justify-center text-center border-t-8 border-red-500 shadow-elevated relative overflow-hidden bg-white rounded-3xl">
+            <!-- Minimalist Floating SOS Trigger Section (No Card Box / No Red Outline) -->
+            <div class="lg:col-span-5 flex flex-col items-center justify-center text-center py-6 sm:py-10 px-3 relative">
 
-              <!-- SOS Button Circle -->
-              <button id="sos-btn" type="button"
-                class="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-2xl hover:from-red-600 hover:to-rose-700 hover:scale-105 active:scale-95 transition-all flex flex-col items-center justify-center border-8 border-red-100 mb-4 relative group cursor-pointer">
-                <div id="sosBtnPing"
-                  class="absolute inset-0 bg-red-400 animate-ping opacity-40 group-hover:opacity-70 transition-opacity rounded-full">
-                </div>
-                <i id="sosBtnIcon" class="ph ph-warning-octagon text-6xl relative z-10 mb-2"></i>
-                <span id="sosBtnText" class="text-3xl font-black relative z-10 tracking-widest">S O S</span>
-              </button>
+              <!-- Ambient Glowing SOS Button -->
+              <div class="relative flex items-center justify-center mb-6">
+                <div class="sos-ambient-glow pointer-events-none absolute -inset-6 rounded-full"></div>
+                <button id="sos-btn" type="button"
+                  class="sos-glow-btn w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-gradient-to-b from-red-500 via-red-600 to-rose-700 text-white hover:from-red-500 hover:to-rose-600 hover:scale-[1.03] active:scale-95 transition-all duration-300 flex flex-col items-center justify-center relative group cursor-pointer ring-1 ring-white/25">
+                  <div id="sosBtnPing"
+                    class="pointer-events-none absolute inset-0 rounded-full bg-red-500/40 animate-ping opacity-35 group-hover:opacity-55 transition-opacity">
+                  </div>
+                  <i id="sosBtnIcon" class="ph ph-warning-octagon text-[52px] sm:text-6xl relative z-10 mb-1.5 drop-shadow-sm"></i>
+                  <span id="sosBtnText" class="text-2xl sm:text-3xl font-black relative z-10 tracking-[0.22em] pl-[0.22em] drop-shadow-xs">SOS</span>
+                </button>
+              </div>
 
               <!-- STOP SOS Button Container (Visible ONLY when SOS is active) -->
-              <div id="stopSosContainer" class="hidden w-full max-w-xs mb-4 animate-fade-in">
+              <div id="stopSosContainer" class="hidden w-full max-w-xs mb-5 animate-fade-in">
                 <button id="stopSosBtn" type="button"
-                  class="w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white border-2 border-red-500 shadow-lg font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all">
+                  class="w-full py-3.5 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white border border-red-500/60 shadow-lg font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all">
                   <i class="ph ph-stop-circle text-2xl text-red-500"></i>
                   <span>STOP SOS</span>
                 </button>
               </div>
 
-              <h3 id="sosCardHeading" class="font-bold text-slate-800 text-lg mb-1">Press for Emergency Rescue</h3>
-              <p id="sosCardSubtext" class="text-xs text-slate-500 max-w-md">
-                Tapping this button will send your current location coordinates directly to the assigned rescuers for
-                emergency response.
+              <h3 id="sosCardHeading" class="font-heading font-extrabold text-slate-900 text-xl tracking-tight mb-1.5">Press for Emergency Rescue</h3>
+              <p id="sosCardSubtext" class="text-xs sm:text-sm text-slate-500 max-w-sm leading-relaxed">
+                Tapping this button sends your live GPS location directly to Barangay San Rafael rescuers for immediate response.
               </p>
             </div>
 
-            <!-- Resident Live Map Card (Expanded with White Rescuer En-Route Tracker Inside) -->
+            <!-- Minimalist Resident Live Map Card -->
             <div
-              class="lg:col-span-7 card p-4 sm:p-6 border border-slate-200/80 shadow-md bg-white space-y-3.5 flex flex-col justify-between rounded-3xl">
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <h3 class="font-extrabold text-slate-900 text-sm sm:text-base flex items-center gap-2">
-                    <i class="ph ph-map-pin-fill text-blue-600 text-lg"></i> Live Location &amp; Rescue Tracking Map
+              class="lg:col-span-7 p-3 sm:p-4 border border-slate-200/80 shadow-xs bg-white space-y-2.5 flex flex-col rounded-2xl">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i class="ph ph-map-pin text-sm"></i>
+                  </div>
+                  <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
+                    Live Rescue Map
                   </h3>
-                  <button id="btnRecenterGps" type="button"
-                    class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200/80 active:scale-95 transition-transform cursor-pointer"
-                    title="Reset to auto GPS">
-                    <i class="ph ph-navigation-arrow"></i> Recenter / Auto GPS
-                  </button>
                 </div>
+                <button id="btnRecenterGps" type="button"
+                  class="shrink-0 whitespace-nowrap text-xs font-bold text-blue-600 hover:text-blue-700 hover:bg-blue-100/80 inline-flex items-center gap-1.5 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200/70 active:scale-95 transition-all cursor-pointer"
+                  title="Reset to auto GPS">
+                  <i class="ph ph-crosshair text-sm"></i>
+                  <span>Recenter GPS</span>
+                </button>
+              </div>
 
                 <!-- CLEAN WHITE LIVE RESCUER TRACKER, 4-STAGE PROGRESS STEPPER & ORANGE-ROAD ETA CARD -->
                 <div id="rescuerEtaCard" class="hidden w-full text-left bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 border-2 border-emerald-300 shadow-md space-y-3">
@@ -5766,29 +5818,16 @@
                   </div>
                 </div>
 
-                <!-- Bigger Live Location Map -->
-                <div id="sosResidentMap"
-                  class="w-full h-[420px] sm:h-[500px] lg:h-[560px] rounded-2xl overflow-hidden border border-slate-200 relative bg-slate-900 shadow-inner">
-                </div>
+              <!-- Live Location Map (Explicit height overrides #sosResidentMap { height: 100% }) -->
+              <div id="sosResidentMap"
+                style="width: 100%; height: 360px; min-height: 340px;"
+                class="w-full rounded-xl overflow-hidden border border-slate-200/80 relative bg-slate-900">
               </div>
 
-              <div class="space-y-2 pt-2">
-                <p
-                  class="text-[11px] text-blue-800 bg-blue-50/80 px-3 py-2 rounded-xl border border-blue-200/80 font-medium flex items-center gap-2 shadow-xs">
-                  <i class="ph ph-hand-tap text-base text-blue-600 shrink-0"></i>
-                  <span><strong>Pin slightly off when zoomed in?</strong> Phone GPS has a natural ±5–15m satellite
-                    margin. Simply <strong>tap your house roof</strong> or drag the pin to set 100% exact
-                    coordinates!</span>
-                </p>
-
-                <div
-                  class="flex flex-wrap items-center justify-between text-[11px] text-slate-500 gap-2 pt-2 border-t border-slate-100">
-                  <span class="flex items-center gap-1">
-                    <i class="ph ph-shield-check text-emerald-500 font-bold"></i> Encrypted Location Stream
-                  </span>
-                  <span id="gpsAccuracyText" class="font-semibold text-slate-600">Accuracy: Searching...</span>
-                </div>
-              </div>
+              <p class="text-[11px] text-slate-400 font-medium flex items-center gap-1.5 px-0.5">
+                <i class="ph ph-hand-tap text-xs text-blue-500 shrink-0"></i>
+                <span>Tap map or drag pin to fine-tune your exact location.</span>
+              </p>
             </div>
 
           </div>
@@ -5804,6 +5843,21 @@
 </footer>
 
           <style>
+            #sosResidentMap {
+              height: 360px !important;
+              min-height: 340px !important;
+            }
+            @media (min-width: 640px) {
+              #sosResidentMap {
+                height: 460px !important;
+              }
+            }
+            @media (min-width: 1024px) {
+              #sosResidentMap {
+                height: 520px !important;
+              }
+            }
+
             .user-gps-marker {
               width: 22px;
               height: 22px;
@@ -5837,13 +5891,49 @@
                 opacity: 0;
               }
             }
+
+            .sos-ambient-glow {
+              background: radial-gradient(circle, rgba(239, 68, 68, 0.34) 0%, rgba(225, 29, 72, 0.14) 48%, rgba(239, 68, 68, 0) 72%);
+              animation: sosGlowPulse 2.8s ease-in-out infinite;
+            }
+
+            .sos-glow-btn {
+              box-shadow:
+                0 18px 40px -10px rgba(220, 38, 38, 0.55),
+                0 0 0 10px rgba(239, 68, 68, 0.08),
+                0 0 36px rgba(239, 68, 68, 0.32),
+                inset 0 2px 6px rgba(255, 255, 255, 0.28);
+            }
+
+            .sos-glow-btn:hover {
+              box-shadow:
+                0 22px 46px -8px rgba(220, 38, 38, 0.65),
+                0 0 0 14px rgba(239, 68, 68, 0.12),
+                0 0 48px rgba(239, 68, 68, 0.42),
+                inset 0 2px 8px rgba(255, 255, 255, 0.32);
+            }
+
+            @keyframes sosGlowPulse {
+              0%, 100% {
+                transform: scale(0.96);
+                opacity: 0.78;
+              }
+              50% {
+                transform: scale(1.08);
+                opacity: 1;
+              }
+            }
           </style>
 
           <!-- SOS Confirmation Modal -->
-          <div id="sosConfirmModal" class="hidden fixed inset-0 z-[220] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sosConfirmTitle">
-            <div class="bg-white rounded-3xl shadow-2xl border-2 border-red-600 max-w-sm w-full p-6 text-center space-y-4">
-              <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto text-3xl shadow-xs">
-                <i class="ph-fill ph-warning-circle"></i>
+          <div id="sosConfirmModal" class="hidden fixed inset-0 z-[220] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sosConfirmTitle">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200/90 max-w-sm w-full p-6 text-center space-y-4">
+              <div class="w-14 h-14 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center mx-auto shadow-xs">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
               </div>
               <div>
                 <h3 id="sosConfirmTitle" class="font-heading font-black text-lg text-slate-900">Send Emergency SOS?</h3>
@@ -6381,37 +6471,96 @@
               let userHasPannedMap = false;
 
               if (btnRecenterGps) {
-                btnRecenterGps.addEventListener('click', () => {
+                btnRecenterGps.addEventListener('click', async () => {
                   isManuallyPinned = false;
                   userHasPannedMap = false;
+
+                  const iconEl = btnRecenterGps.querySelector('i');
+                  if (iconEl) iconEl.classList.add('animate-spin');
+
+                  // 1. Instant recenter (0ms) to latest known live/cached GPS or Barangay San Rafael center
+                  let instantLat = currentLat;
+                  let instantLng = currentLng;
+                  if (!isValidCoordinate(instantLat, instantLng)) {
+                    try {
+                      const cached = JSON.parse(localStorage.getItem('evw_last_gps') || 'null');
+                      if (cached && isValidCoordinate(cached.lat, cached.lng)) {
+                        instantLat = Number(cached.lat);
+                        instantLng = Number(cached.lng);
+                      }
+                    } catch (_) {}
+                  }
+                  if (isValidCoordinate(instantLat, instantLng)) {
+                    placeOrUpdateSosMarker(instantLat, instantLng);
+                    panMapTo(instantLat, instantLng, 17);
+                  } else {
+                    panMapTo(13.51037, 123.34810, 16);
+                  }
+
+                  const applyFreshFix = (lat, lng, acc) => {
+                    if (!isValidCoordinate(lat, lng)) return;
+                    currentLat = Number(lat);
+                    currentLng = Number(lng);
+                    currentAccuracy = Math.round(Number(acc) || 10);
+                    try {
+                      localStorage.setItem('evw_last_gps', JSON.stringify({ lat: currentLat, lng: currentLng, acc: currentAccuracy, ts: Date.now() }));
+                    } catch (_) {}
+                    placeOrUpdateSosMarker(currentLat, currentLng);
+                    panMapTo(currentLat, currentLng, 17);
+                    if (gpsStatusText) gpsStatusText.textContent = "GPS Connected (Live)";
+                    if (gpsStatusBadge) {
+                      gpsStatusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 self-start sm:self-center";
+                    }
+                    const accDesc = currentAccuracy <= 25 ? 'High Precision' : (currentAccuracy <= 70 ? 'Fair' : 'Approximate');
+                    if (gpsAccuracyText) gpsAccuracyText.textContent = `Accuracy: ±${currentAccuracy}m (${accDesc})`;
+                  };
+
+                  const finishSpin = () => {
+                    if (iconEl) iconEl.classList.remove('animate-spin');
+                  };
+
+                  // 2. Request fresh GPS fix (prefer native Capacitor Geolocation on Android APK, fallback to browser geolocation)
+                  try {
+                    const capGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
+                    if (capGeo && typeof capGeo.getCurrentPosition === 'function') {
+                      const pos = await capGeo.getCurrentPosition({ enableHighAccuracy: true, timeout: 8000, maximumAge: 15000 });
+                      if (pos && pos.coords) {
+                        applyFreshFix(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+                        finishSpin();
+                        return;
+                      }
+                    }
+                  } catch (capErr) {
+                    console.warn("Capacitor Recenter GPS note:", capErr);
+                  }
+
                   if ("geolocation" in navigator) {
-                    if (gpsStatusText) gpsStatusText.textContent = "Acquiring live GPS...";
                     navigator.geolocation.getCurrentPosition(
                       (pos) => {
-                        const lat = pos.coords.latitude;
-                        const lng = pos.coords.longitude;
-                        if (isValidCoordinate(lat, lng)) {
-                          currentLat = lat;
-                          currentLng = lng;
-                          currentAccuracy = Math.round(pos.coords.accuracy || 0);
-
-                          placeOrUpdateSosMarker(currentLat, currentLng);
-                          panMapTo(currentLat, currentLng, 17);
-
-                          if (gpsStatusText) gpsStatusText.textContent = "GPS Connected (Live)";
-                          if (gpsStatusBadge) {
-                            gpsStatusBadge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 self-start sm:self-center";
-                          }
-                          const accDesc = currentAccuracy <= 25 ? 'High Precision' : (currentAccuracy <= 70 ? 'Fair' : 'Approximate');
-                          if (gpsAccuracyText) gpsAccuracyText.textContent = `Accuracy: ±${currentAccuracy}m (${accDesc})`;
-                        }
+                        applyFreshFix(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+                        finishSpin();
                       },
-                      (err) => {
-                        console.warn("Recenter GPS failed:", err);
-                        if (gpsStatusText) gpsStatusText.textContent = "GPS Unavailable";
+                      () => {
+                        // Secondary fast fallback (low accuracy / cached network fix) so indoors still recenters
+                        navigator.geolocation.getCurrentPosition(
+                          (pos2) => {
+                            applyFreshFix(pos2.coords.latitude, pos2.coords.longitude, pos2.coords.accuracy);
+                            finishSpin();
+                          },
+                          (err2) => {
+                            console.warn("Recenter GPS failed:", err2);
+                            finishSpin();
+                            if (!isValidCoordinate(instantLat, instantLng) && typeof window.EvacWarToast === 'function') {
+                              window.EvacWarToast('Unable to lock GPS right now. Make sure phone Location is turned ON.');
+                            }
+                          },
+                          { enableHighAccuracy: false, maximumAge: 60000, timeout: 6000 }
+                        );
                       },
-                      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+                      { enableHighAccuracy: true, maximumAge: 15000, timeout: 8000 }
                     );
+                  } else {
+                    finishSpin();
                   }
                 });
               }
@@ -6542,8 +6691,8 @@
 
                 if (sosBtn) {
                   sosBtn.disabled = false;
-                  sosBtn.classList.remove('from-red-500', 'to-rose-600', 'hover:from-red-600', 'hover:to-rose-700', 'border-red-100', 'cursor-not-allowed', 'opacity-85');
-                  sosBtn.classList.add('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'border-red-300', 'animate-pulse', 'cursor-pointer');
+                  sosBtn.classList.remove('from-red-500', 'via-red-600', 'to-rose-700', 'hover:from-red-500', 'hover:to-rose-600', 'cursor-not-allowed', 'opacity-85');
+                  sosBtn.classList.add('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'animate-pulse', 'cursor-pointer');
                 }
                 if (sosBtnIcon) sosBtnIcon.className = "ph ph-siren text-6xl relative z-10 mb-2 animate-bounce";
                 if (sosBtnText) {
@@ -6888,13 +7037,13 @@
 
                 if (sosBtn) {
                   sosBtn.disabled = false;
-                  sosBtn.classList.remove('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'border-red-300', 'animate-pulse', 'cursor-not-allowed', 'opacity-85');
-                  sosBtn.classList.add('from-red-500', 'to-rose-600', 'hover:from-red-600', 'hover:to-rose-700', 'border-red-100', 'cursor-pointer', 'active:scale-95', 'hover:scale-105');
+                  sosBtn.classList.remove('from-red-600', 'to-red-800', 'hover:from-red-700', 'hover:to-red-900', 'animate-pulse', 'cursor-not-allowed', 'opacity-85');
+                  sosBtn.classList.add('from-red-500', 'via-red-600', 'to-rose-700', 'hover:from-red-500', 'hover:to-rose-600', 'cursor-pointer', 'active:scale-95');
                 }
-                if (sosBtnIcon) sosBtnIcon.className = "ph ph-warning-octagon text-6xl relative z-10 mb-2";
+                if (sosBtnIcon) sosBtnIcon.className = "ph ph-warning-octagon text-[52px] sm:text-6xl relative z-10 mb-1.5 drop-shadow-sm";
                 if (sosBtnText) {
-                  sosBtnText.className = "text-3xl font-black relative z-10 tracking-widest";
-                  sosBtnText.textContent = "S O S";
+                  sosBtnText.className = "text-2xl sm:text-3xl font-black relative z-10 tracking-[0.22em] pl-[0.22em] drop-shadow-xs";
+                  sosBtnText.textContent = "SOS";
                 }
                 if (sosBtnPing) sosBtnPing.classList.remove('hidden');
 
@@ -7093,13 +7242,14 @@
                 dispatchSosPayload(initLat, initLng, initAcc);
 
                 // 4. Simultaneously request a fresh high-accuracy GPS fix in the background
+                // and broadcast a LoRa UPD packet so Admin/Rescuer maps immediately move the pin off the fallback coordinate!
                 if ("geolocation" in navigator) {
                   navigator.geolocation.getCurrentPosition(
                     (pos) => {
                       const lat = pos.coords.latitude;
                       const lng = pos.coords.longitude;
                       const acc = Math.round(pos.coords.accuracy || 10);
-                      if (isValidCoordinate(lat, lng)) {
+                      if (isValidCoordinate(lat, lng) && !isManuallyPinned) {
                         currentLat = lat;
                         currentLng = lng;
                         currentAccuracy = acc;
@@ -7107,10 +7257,38 @@
                           localStorage.setItem('evw_last_gps', JSON.stringify({ lat, lng, acc, ts: Date.now() }));
                         } catch (_e) {}
                         placeOrUpdateSosMarker(lat, lng);
+                        panMapTo(lat, lng, 17);
+                        if (activeSosAlert) {
+                          activeSosAlert.latitude = lat;
+                          activeSosAlert.longitude = lng;
+                          if (socket && socket.connected) {
+                            socket.emit('sos:update', {
+                              id: activeSosAlert.id,
+                              resident_id: residentId,
+                              name: residentName,
+                              latitude: lat,
+                              longitude: lng,
+                              accuracy: acc
+                            });
+                          }
+                          if (window.evakwarLoraClient && isLoraActive) {
+                            window.evakwarLoraClient.sendSosAlert({
+                              msgId: String(activeSosAlert.id || Date.now()).slice(-5),
+                              residentId: residentId || 1,
+                              name: residentName || 'Resident',
+                              latitude: lat,
+                              longitude: lng,
+                              accuracy: acc,
+                              pinMode: 'G',
+                              vulnCode: 'N',
+                              statusCode: 'UPD'
+                            }).catch(() => {});
+                          }
+                        }
                       }
                     },
                     () => {},
-                    { enableHighAccuracy: true, timeout: 6000, maximumAge: 10000 }
+                    { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
                   );
                 }
               }
@@ -7343,50 +7521,62 @@
               }
 
               // Listen for 433.875 MHz LoRa ACK / Rescuer Status Updates (EVW|ACK|<sosId>|<residentId>|<status>|<responderName>|<rescuerLat>,<rescuerLng>)
-              if (window.evakwarLoraClient) {
-                window.evakwarLoraClient.on('ack', (ackData) => {
-                  if (!ackData) return;
-                  const status = String(ackData.status || 'ACKNOWLEDGED').toUpperCase();
-                  const responder = ackData.responderName || 'Barangay Hall';
-                  const badge = document.getElementById('webLoraStatusBadge');
+              const handleInboundLoraAck = (ackData) => {
+                if (!ackData) return;
+                const status = String(ackData.status || 'ACKNOWLEDGED').toUpperCase().trim();
+                const responder = ackData.responderName || 'Barangay Hall';
+                const badge = document.getElementById('webLoraStatusBadge');
 
-                  if (status === 'CANCELLED') {
-                    if (badge) badge.textContent = 'SOS CANCELLED BY YOU';
-                    setSosNormalState();
-                  } else if (status === 'RESOLVED' || status === 'RESCUED') {
-                    if (badge) badge.textContent = `LORA RX: ${status} BY ${responder}`;
-                    if (typeof window.EvacWarToast === 'function') {
-                      window.EvacWarToast(`LoRa Update: Your SOS was marked ${status} by ${responder}.`);
-                    }
-                    setSosNormalState();
-                  } else {
-                    if (!activeSosAlert) {
-                      setSosActiveState({
-                        id: ackData.sosId || Date.now(),
-                        resident_id: residentId,
-                        name: residentName,
-                        latitude: currentLat || 13.51024,
-                        longitude: currentLng || 123.34701,
-                        status: status,
-                        responder_name: responder,
-                        rescuer_lat: ackData.rescuerLat,
-                        rescuer_lng: ackData.rescuerLng
-                      });
-                    }
-                    if (badge) badge.textContent = `LORA ACK: ${status} • ${responder}`;
-                    if (sosCardHeading) sosCardHeading.textContent = `🚨 SOS ${status} (${responder})`;
-                    if (sosCardSubtext) sosCardSubtext.textContent = `Barangay Hall / Rescuer (${responder}) acknowledged your SOS over 433.875 MHz LoRa Mesh! Help is on the way.`;
-                    updateRescuerEtaDisplay({
-                      status: status,
-                      responderName: responder,
-                      rescuerLat: ackData.rescuerLat,
-                      rescuerLng: ackData.rescuerLng
-                    });
-                    if (typeof window.EvacWarToast === 'function') {
-                      window.EvacWarToast(`LoRa ACK: ${status} by ${responder}!`);
-                    }
+                // Filter only if packet specifies a DIFFERENT residentId
+                const ackResId = Number(ackData.residentId || ackData.resident_id || 0);
+                const myResId = Number(residentId || currentUserId || 0);
+                if (ackResId > 0 && myResId > 0 && ackResId !== myResId) {
+                  return;
+                }
+
+                if (status === 'CANCELLED') {
+                  if (badge) badge.textContent = 'SOS CANCELLED BY YOU';
+                  setSosNormalState();
+                } else if (status === 'RESOLVED' || status === 'RESCUED') {
+                  if (badge) badge.textContent = `LORA RX: ${status} BY ${responder}`;
+                  if (typeof window.EvacWarToast === 'function') {
+                    window.EvacWarToast(`LoRa Update: Your SOS was marked ${status} by ${responder}.`);
                   }
-                });
+                  setSosNormalState();
+                } else {
+                  if (!activeSosAlert) {
+                    setSosActiveState({
+                      id: ackData.sosId || Date.now(),
+                      resident_id: residentId,
+                      name: residentName,
+                      latitude: currentLat || 13.51024,
+                      longitude: currentLng || 123.34701,
+                      status: status,
+                      responder_name: responder,
+                      rescuer_lat: ackData.rescuerLat,
+                      rescuer_lng: ackData.rescuerLng
+                    });
+                  }
+                  if (badge) badge.textContent = `LORA ACK: ${status} • ${responder}`;
+                  if (sosCardHeading) sosCardHeading.textContent = `🚨 SOS ${status} (${responder})`;
+                  if (sosCardSubtext) sosCardSubtext.textContent = `Barangay Hall / Rescuer (${responder}) acknowledged your SOS over 433.875 MHz LoRa Mesh! Help is on the way.`;
+                  updateRescuerEtaDisplay({
+                    status: status,
+                    responderName: responder,
+                    rescuerLat: ackData.rescuerLat,
+                    rescuerLng: ackData.rescuerLng
+                  });
+                  if (typeof window.EvacWarToast === 'function') {
+                    window.EvacWarToast(`LoRa ACK: ${status} by ${responder}!`);
+                  }
+                }
+              };
+
+              window.addEventListener('evakwar:lora-ack', (ev) => {
+                handleInboundLoraAck(ev && ev.detail);
+              });
+              if (window.evakwarLoraClient && typeof window.evakwarLoraClient.on === 'function') {
+                window.evakwarLoraClient.on('ack', handleInboundLoraAck);
               }
             });
           </script>
