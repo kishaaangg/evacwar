@@ -851,36 +851,21 @@ router.post('/tx-ack', (req, res) => {
 router.get('/latest-alert', async (_req, res) => {
   try {
     const serverNowMs = Date.now();
+    // Only return a genuine live broadcast dispatched in this runtime (within 20 minutes).
+    // Never fall back to historical MySQL rows after a server restart, as UTC vs Asia/Manila
+    // DATETIME shifts can make an old alert from last night look brand-new and trigger phantom alarms!
     if (latestBroadcastAlert) {
-      return res.json({
-        success: true,
-        serverNowMs,
-        alert: {
-          ...latestBroadcastAlert,
-          timestampMs: latestBroadcastAlert.timestampMs || serverNowMs
-        }
-      });
-    }
-    const recent = await Alert.findAllWithSender(1).catch(() => []);
-    if (recent && recent.length > 0) {
-      const a = recent[0];
-      const sentIso = a.sent_at || a.created_at || new Date().toISOString();
-      const parsedMs = new Date(sentIso).getTime();
-      return res.json({
-        success: true,
-        serverNowMs,
-        alert: {
-          id: String(a.id),
-          alertId: String(a.id),
-          title: a.title || 'EMERGENCY ALERT',
-          message: a.message || 'Proceed to nearest evacuation center.',
-          severity: (a.severity || 'RED').toUpperCase(),
-          barangay: a.barangay || 'San Rafael',
-          evacCenter: 'San Rafael Evacuation Center',
-          sent_at: sentIso,
-          timestampMs: (!isNaN(parsedMs) && parsedMs > 0) ? parsedMs : serverNowMs
-        }
-      });
+      const ts = Number(latestBroadcastAlert.timestampMs) || 0;
+      if (ts > 0 && (serverNowMs - ts) < 20 * 60 * 1000) {
+        return res.json({
+          success: true,
+          serverNowMs,
+          alert: {
+            ...latestBroadcastAlert,
+            timestampMs: ts
+          }
+        });
+      }
     }
     return res.json({ success: true, serverNowMs, alert: null });
   } catch (err) {
