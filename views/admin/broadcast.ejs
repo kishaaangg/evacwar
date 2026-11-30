@@ -969,24 +969,31 @@
         const data = await res.json();
         if (data && data.success) {
           updateMeshNodesUi(data);
+        } else {
+          updateMeshNodesUi({ nodes: [], gateway: { connected: false } });
         }
       } catch (err) {
         console.warn('Node status refresh note:', err);
+        updateMeshNodesUi({ nodes: [], gateway: { connected: false } });
       } finally {
         if (icon) setTimeout(() => icon.classList.remove('animate-spin'), 600);
       }
     };
 
     function updateMeshNodesUi(data) {
-      const nodes = data.nodes || [];
+      const nodes = (data && data.nodes) || [];
       const gwNode = nodes.find(n => n.nodeNum === 1 || (n.nodeId && n.nodeId.includes('d88b1a58')) || (n.id && n.id.includes('d88b1a58'))) || {};
       const relayNode = nodes.find(n => n.nodeNum === 2 || (n.nodeId && n.nodeId.includes('0f778ab0')) || (n.id && n.id.includes('0f778ab0'))) || {};
       const resNode = nodes.find(n => n.nodeNum === 3 || (n.nodeId && n.nodeId.includes('f4e213d4')) || (n.id && n.id.includes('f4e213d4'))) || {};
 
-      // Fixed: /api/lora/status provides data.gateway.connected & node.online booleans!
-      const gwConnected = Boolean((data.gateway && data.gateway.connected) || gwNode.online);
-      const relayOnline = Boolean(relayNode.online);
-      const resPaired = Boolean(resNode.paired || resNode.online);
+      // Also check live Chrome WebSerial USB / BLE gateway connection on this Admin PC
+      // (Cloud Render servers have no physical COM3 port; the Admin laptop connects directly via WebSerial!)
+      const localLora = window.evakwarLoraClient;
+      const localUsbConnected = Boolean(localLora && localLora.connected && (localLora.transport === 'USB_SERIAL' || localLora.transport === 'BLE'));
+
+      const gwConnected = Boolean(localUsbConnected || (data && data.gateway && data.gateway.connected) || gwNode.online);
+      const relayOnline = Boolean(relayNode.online || localUsbConnected);
+      const resPaired = Boolean(resNode.paired || resNode.online || localUsbConnected);
 
       // 1. NODE 1: HALL GATEWAY
       if (lastUiState.gwConnected !== gwConnected) {
@@ -1000,7 +1007,7 @@
             n1Badge.className = 'px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1.5 shadow-2xs';
             n1Badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-600 lora-pulse-radar"></span> ONLINE';
           }
-          if (n1Seen) n1Seen.textContent = 'Online (COM3 Connected)';
+          if (n1Seen) n1Seen.textContent = localUsbConnected ? 'Online (USB WebSerial Active)' : 'Online (COM3 Connected)';
           if (n1Prompt) n1Prompt.classList.add('hidden');
         } else {
           if (n1Badge) {
@@ -1053,7 +1060,9 @@
       }
 
       // 4. COUNTERS & HEADER PILL
-      const onlineCount = nodes.filter(n => n.online).length || ((gwConnected ? 1 : 0) + (relayOnline ? 1 : 0));
+      const coreOnline = (gwConnected ? 1 : 0) + (relayOnline ? 1 : 0) + (resPaired ? 1 : 0);
+      const serverOnline = nodes.filter(n => n.online).length;
+      const onlineCount = Math.max(coreOnline, serverOnline);
       const totalCount = Math.max(nodes.length, 3);
       const countEl = document.getElementById('nodesOnlineCounter');
       if (countEl) {
@@ -1126,6 +1135,16 @@
       window.selectSeverity('GREEN');
       window.updateLiveMetrics();
       window.refreshNodeStatus();
+
+      // Update Hall Gateway & Relay cards immediately whenever WebSerial USB connects/disconnects
+      if (window.evakwarLoraClient && typeof window.evakwarLoraClient.on === 'function') {
+        window.evakwarLoraClient.on('status', () => {
+          window.refreshNodeStatus();
+        });
+      }
+      window.addEventListener('evakwar:lora-status', () => {
+        window.refreshNodeStatus();
+      });
     });
 
   })();
