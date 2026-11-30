@@ -141,20 +141,15 @@
     const dataMsg = concatUint8([
       encodeVarintField(1, 67), // PortNum.TELEMETRY_APP = 67
       encodeLengthDelimited(2, new Uint8Array([0x1a, 0x00])), // Telemetry { environment_metrics: {} }
-      encodeVarintField(3, 1) // want_response = true
+      encodeVarintField(3, 1) // want_response = true (NO want_ack=1 so Meshtastic never floods busyRx retries!)
     ]);
     const packetId = Math.floor(Math.random() * 0x7fffffff) || 1;
-    const isBroadcast = (relayNodeNum >>> 0) === 0xffffffff;
-    const fields = [
+    const meshPacket = concatUint8([
       encodeFixed32Field(2, relayNodeNum >>> 0),
       encodeLengthDelimited(4, dataMsg),
       encodeFixed32Field(6, packetId),
       encodeVarintField(9, 3) // hop_limit = 3
-    ];
-    if (!isBroadcast) {
-      fields.push(encodeVarintField(10, 1)); // want_ack = true for unicast RF request
-    }
-    const meshPacket = concatUint8(fields);
+    ]);
     return encodeLengthDelimited(1, meshPacket);
   }
 
@@ -1274,19 +1269,19 @@
         }
       };
 
-      // Poll twice shortly after connect (once after initial handshake, once after NodeDB settles)
-      this._relayBootPollTimers.push(setTimeout(pollNow, 4500));
+      // Stagger initial poll randomly (6s–15s) so RES1, RSC1, and GW1 never collide on 433.875 MHz
+      const jitterMs = 6000 + Math.floor(Math.random() * 9000);
       this._relayBootPollTimers.push(setTimeout(() => {
         const lastRx = this._lastWeatherRfRxMs || 0;
         if (Date.now() - lastRx > 30000) pollNow();
-      }, 12500));
+      }, jitterMs));
 
-      // Poll every 60s when no fresh RF reading yet, or every 3 minutes once live
+      // Gentle background poll every 3 minutes only when stale (keeps 433.875 MHz clear for SOS!)
       this.relayTelemetryPollTimer = setInterval(() => {
         const lastRx = this._lastWeatherRfRxMs || 0;
-        const stale = (Date.now() - lastRx) > 150000;
+        const stale = (Date.now() - lastRx) > 180000;
         if (stale) pollNow();
-      }, 60000);
+      }, 180000);
     }
 
     _stopRelayTelemetryPolling() {
