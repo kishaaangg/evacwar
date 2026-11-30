@@ -68,9 +68,10 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   // Permissions Policy (Camera for QR, Geolocation for SOS, microphone disabled)
   res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(self), microphone=()');
-  // Spectre / Cross-Origin Isolation headers (safe for Windy/YouTube embeds & Capacitor)
+  // Spectre / Cross-Origin Isolation headers (allow cross-origin media/uploads so Capacitor Android APK at https://localhost can load profile photos!)
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+  const isCrossOriginMedia = req.url.startsWith('/uploads/') || req.url.startsWith('/images/') || req.url.startsWith('/icons/');
+  res.setHeader('Cross-Origin-Resource-Policy', isCrossOriginMedia ? 'cross-origin' : 'same-site');
   // HSTS (HTTP Strict Transport Security) when on HTTPS or in production
   if (req.secure || req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
