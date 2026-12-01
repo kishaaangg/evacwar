@@ -76,14 +76,14 @@
             currentDashWeatherIcon=resolveWeatherIcon(locals.weather && locals.weather.icon, locals.weather &&
             locals.weather.weather_status); %>
 
-            <!-- TOP WELCOME BANNER (NEUTRAL GRAPHITE GRAY HERO — COMPLEMENTS ALL ALERT COLORS: RED/ORANGE/YELLOW/BLUE/GREEN) -->
+            <!-- TOP WELCOME BANNER (MATCHES #0b1329 HEADER WITH SUBTLE GRADIENT) -->
             <div
-              class="rounded-3xl bg-gradient-to-br from-[#2b2d31] via-[#3d4047] to-[#222428] text-white p-5 sm:p-7 md:p-8 shadow-xl shadow-neutral-950/15 relative overflow-hidden flex flex-col justify-between min-h-[175px] sm:min-h-[195px] md:min-h-[210px] border border-white/12 shadow-[inset_0_1px_1px_rgba(255,255,255,0.14)]">
-              <!-- Subtle neutral light ambient accents -->
-              <div class="absolute -top-16 -left-16 w-64 h-64 bg-white/8 rounded-full blur-3xl pointer-events-none">
+              class="rounded-3xl bg-gradient-to-br from-[#0b1329] via-[#152242] to-[#080e1f] text-white p-5 sm:p-7 md:p-8 shadow-xl shadow-[#0b1329]/25 relative overflow-hidden flex flex-col justify-between min-h-[175px] sm:min-h-[195px] md:min-h-[210px] border border-white/12 shadow-[inset_0_1px_1px_rgba(255,255,255,0.14)]">
+              <!-- Subtle header-matched ambient accents -->
+              <div class="absolute -top-16 -left-16 w-64 h-64 bg-slate-400/10 rounded-full blur-3xl pointer-events-none">
               </div>
               <div
-                class="absolute -bottom-10 right-1/4 w-72 h-72 bg-neutral-400/12 rounded-full blur-3xl pointer-events-none">
+                class="absolute -bottom-10 right-1/4 w-72 h-72 bg-indigo-400/10 rounded-full blur-3xl pointer-events-none">
               </div>
 
               <!-- Top Header: Resident Avatar & Official Portal Glass Badge -->
@@ -91,7 +91,7 @@
                 <!-- Profile Avatar with Clean Ring & Online Dot -->
                 <div class="relative shrink-0">
                   <div
-                    class="w-10 h-10 sm:w-11 sm:h-11 aspect-square rounded-full ring-2 ring-white/80 ring-offset-2 ring-offset-[#2b2d31] shadow-md overflow-hidden bg-white/15 shrink-0 flex items-center justify-center backdrop-blur-xs">
+                    class="w-10 h-10 sm:w-11 sm:h-11 aspect-square rounded-full ring-2 ring-white/80 ring-offset-2 ring-offset-[#0b1329] shadow-md overflow-hidden bg-white/15 shrink-0 flex items-center justify-center backdrop-blur-xs">
                     <img loading="lazy" id="residentWelcomeAvatarImg" src="<%= userPhoto || '' %>" decoding="async" alt="<%= fullName %>" style="<%= userPhoto ? '' : 'display:none;' %>" class="resident-avatar-img w-full h-full object-cover"
                       onerror="this.style.display='none'; var fb = document.getElementById('residentUserAvatarInitial'); if (fb) fb.style.display='flex';" />
                     <span id="residentUserAvatarInitial" style="<%= userPhoto ? 'display:none;' : '' %>"
@@ -101,7 +101,7 @@
                   </div>
                   <!-- Online Status Dot on Avatar -->
                   <span
-                    class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#2b2d31] shadow-xs"></span>
+                    class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#0b1329] shadow-xs"></span>
                 </div>
 
                 <!-- Refined Status Capsule Badge with Frosted Glass -->
@@ -112,7 +112,7 @@
                   <span class="uppercase tracking-widest text-[9px] sm:text-[10px] font-black text-white">Resident
                     Portal</span>
                   <span class="text-white/30">•</span>
-                  <span class="text-neutral-300 font-medium text-[10px] sm:text-xs">Barangay San Rafael</span>
+                  <span class="text-slate-300 font-medium text-[10px] sm:text-xs">Barangay San Rafael</span>
                 </div>
               </div>
 
@@ -124,7 +124,7 @@
                       class="inline-block text-lg xs:text-xl sm:text-2xl">👋</span>
                 </h1>
                 <p
-                  class="text-[11px] sm:text-xs md:text-sm text-neutral-200/90 font-normal mt-1 sm:mt-1.5 leading-relaxed max-w-sm sm:max-w-md">
+                  class="text-[11px] sm:text-xs md:text-sm text-slate-300 font-normal mt-1 sm:mt-1.5 leading-relaxed max-w-sm sm:max-w-md">
                   Stay safe, alert, and prepared. Your household evacuation pass and emergency services are up to date
                   and ready.
                 </p>
