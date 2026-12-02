@@ -8463,6 +8463,28 @@
           }
         }
 
+        const focusOnRescuerStart = () => {
+          const activeMap = window._activeEvacwarMap || mapInstance;
+          const startLat = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lat)))
+            ? Number(window._lastKnownUserGps.lat)
+            : Number(rCoords && rCoords.lat);
+          const startLng = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lng)))
+            ? Number(window._lastKnownUserGps.lng)
+            : Number(rCoords && rCoords.lng);
+          if (!activeMap || !isFinite(startLat) || !isFinite(startLng)) return;
+          if (typeof activeMap.flyTo === 'function') {
+            activeMap.flyTo({
+              center: [startLng, startLat],
+              zoom: 17.5,
+              duration: 750,
+              essential: true
+            });
+          } else if (typeof activeMap.panTo === 'function') {
+            activeMap.panTo({ lat: startLat, lng: startLng });
+            if (typeof activeMap.setZoom === 'function') activeMap.setZoom(17);
+          }
+        };
+
         // Helper to apply local UI & offline cache update when pure off-grid LoRa SOS or offline
         const applyLocalOfflineUpdate = () => {
           try {
@@ -8498,8 +8520,11 @@
             window._evwNavSosContext = { sosId: String(sosId), status: nextStatus, lat: tLat, lng: tLng, name: tName };
             if (typeof window._evwRenderCurrentNavHud === 'function' && window._evakwarActiveNav) {
               window._evwRenderCurrentNavHud();
+              if (nextStatus === 'RESPONDING') focusOnRescuerStart();
             } else if ((nextStatus === 'ACKNOWLEDGED' || nextStatus === 'RESPONDING') && isFinite(tLat) && isFinite(tLng) && typeof window.showEvakWarDirections === 'function') {
-              window.showEvakWarDirections(tLat, tLng, tName);
+              Promise.resolve(window.showEvakWarDirections(tLat, tLng, tName)).then(() => {
+                if (nextStatus === 'RESPONDING') setTimeout(focusOnRescuerStart, 180);
+              });
             }
           }
         };
@@ -8539,8 +8564,11 @@
               window._evwNavSosContext = { sosId: String(sosId), status: nextStatus, lat: tLat, lng: tLng, name: tName };
               if (typeof window._evwRenderCurrentNavHud === 'function' && window._evakwarActiveNav) {
                 window._evwRenderCurrentNavHud();
+                if (nextStatus === 'RESPONDING') focusOnRescuerStart();
               } else if ((nextStatus === 'ACKNOWLEDGED' || nextStatus === 'RESPONDING') && isFinite(tLat) && isFinite(tLng) && typeof window.showEvakWarDirections === 'function') {
-                window.showEvakWarDirections(tLat, tLng, tName);
+                Promise.resolve(window.showEvakWarDirections(tLat, tLng, tName)).then(() => {
+                  if (nextStatus === 'RESPONDING') setTimeout(focusOnRescuerStart, 180);
+                });
               }
             }
             btnEl.disabled = false; btnEl.classList.remove('opacity-50');
