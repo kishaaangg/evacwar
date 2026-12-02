@@ -622,20 +622,15 @@ html.dark .text-blue-950 {
   animation: pulse-glow-red 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* In-App Evakwar Route Navigation HUD Banner */
+/* In-App Evakwar Route Navigation HUD Banner (Top-anchored ONLY — never set bottom + top together or it stretches over the map!) */
 #evakwarDirectionsHud {
   position: absolute;
-  bottom: 24px;
+  top: 58px;
+  bottom: auto !important;
+  height: auto !important;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 50;
-  width: min(92%, 440px);
+  z-index: 55;
+  width: min(94%, 460px);
   pointer-events: auto;
-  transition: bottom 0.25s ease-out;
-}
-
-@media (max-width: 1023px) {
-  #evakwarDirectionsHud {
-    bottom: calc(102px + env(safe-area-inset-bottom, 0px));
-  }
 }

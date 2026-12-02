@@ -1817,7 +1817,7 @@
         hudParent.appendChild(hud);
       }
       if (hud) {
-        hud.style.cssText = `position:absolute;top:${topOffset};left:50%;transform:translateX(-50%);z-index:55;width:min(94%,460px);pointer-events:auto;transition:all 0.2s ease-out;`;
+        hud.style.cssText = `position:absolute;top:${topOffset};bottom:auto;height:auto;left:50%;transform:translateX(-50%);z-index:55;width:min(94%,460px);pointer-events:auto;transition:opacity 0.2s ease-out;`;
         hud.innerHTML = `
           <div class="bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-3.5 py-2.5 shadow-[0_12px_32px_rgba(15,23,42,0.45)] border border-emerald-500/60 flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -6389,7 +6389,7 @@
 
                 <div
                   class="border-t border-slate-700/60 pt-3 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>Issued: Dec 2, 2026 • 7:54 PM PHT</span>
+                  <span>Issued: Dec 2, 2026 • 9:07 PM PHT</span>
                   <button type="button" onclick="window.evwSwitchWeatherView('sensor')"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer">
                     <i class="ph ph-broadcast"></i> View Live LoRa Sensor Data
