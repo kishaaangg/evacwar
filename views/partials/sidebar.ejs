@@ -129,6 +129,13 @@
               </div>
               <span data-i18n="nav_alerts">Alerts</span>
             </a>
+            <a href="/admin/chat"
+              class="sidebar-link focus-ring <%= (page && (page.title === 'Barangay Messages' || page.title === 'LoRa Mesh Chat')) ? 'active' : 'inactive' %>">
+              <div class="nav-icon-box">
+                <i class="ph ph-chat-circle-text text-lg"></i>
+              </div>
+              <span>Messages</span>
+            </a>
             <a href="/admin/reports"
               class="sidebar-link focus-ring <%= (page && (page.title === 'Reports' || page.title === 'Admin Reports' || (page.title && page.title.includes('Report')))) ? 'active' : 'inactive' %>">
               <div class="nav-icon-box">

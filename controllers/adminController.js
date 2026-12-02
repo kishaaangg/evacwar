@@ -2989,7 +2989,7 @@ exports.getChat = async (req, res) => {
         full_name: adminName,
         role: "admin"
       },
-      page: { title: "LoRa Mesh Chat" }
+      page: { title: "Barangay Messages" }
     });
   } catch (error) {
     console.error("Error loading admin chat page:", error);
