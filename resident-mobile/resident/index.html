@@ -984,7 +984,7 @@
               </div>
             ` : `
             <div class="grid grid-cols-2 gap-1 text-xs">
-              <button type="button" data-dest-lat="${lat}" data-dest-lng="${lng}" data-dest-name="${String('SOS: ' + resName).replace(/"/g, '&quot;')}" onclick="window.showEvakWarDirections(this.getAttribute('data-dest-lat'), this.getAttribute('data-dest-lng'), this.getAttribute('data-dest-name'))" class="py-1.5 px-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
+              <button type="button" data-sos-id="${sosAlert.id}" data-sos-status="${status}" data-dest-lat="${lat}" data-dest-lng="${lng}" data-dest-name="${String('SOS: ' + resName).replace(/"/g, '&quot;')}" onclick="window._evwNavSosContext = { sosId: this.getAttribute('data-sos-id'), status: this.getAttribute('data-sos-status') || 'ACTIVE', lat: Number(this.getAttribute('data-dest-lat')), lng: Number(this.getAttribute('data-dest-lng')), name: this.getAttribute('data-dest-name') }; window.showEvakWarDirections(this.getAttribute('data-dest-lat'), this.getAttribute('data-dest-lng'), this.getAttribute('data-dest-name'))" class="py-1.5 px-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
                 <i class="ph ph-navigation-arrow text-xs shrink-0"></i> Route
               </button>
 
@@ -2301,6 +2301,24 @@
         if (!hud) return;
         const kmStr = formatRemKm(remMeters);
         const mins = Math.max(1, Math.round(remMeters / 75));
+        const isRescuerMapPage = (window.location.pathname || '').includes('/rescuer/map');
+        const navSos = window._evwNavSosContext && window._evwNavSosContext.sosId ? window._evwNavSosContext : null;
+        let actionBtnHtml = `
+            <button type="button" onclick="window.clearEvakWarDirections()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-xs font-extrabold shrink-0 cursor-pointer transition-colors">
+              End
+            </button>`;
+        if (isRescuerMapPage && navSos) {
+          const st = String(navSos.status || 'ACTIVE').toUpperCase();
+          const nextSt = (st === 'ACTIVE' || st === 'ACKNOWLEDGED') ? 'RESPONDING' : (st === 'RESPONDING' ? 'RESCUED' : 'RESOLVED');
+          const btnLabel = (st === 'ACTIVE' || st === 'ACKNOWLEDGED') ? 'Rescue' : (st === 'RESPONDING' ? 'Rescued' : 'Resolve');
+          const btnCls = (st === 'ACTIVE' || st === 'ACKNOWLEDGED')
+            ? 'bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50'
+            : 'bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50';
+          actionBtnHtml = `
+            <button type="button" id="evwNavRescueActionBtn" data-sos-id="${navSos.sosId}" data-next-status="${nextSt}" onclick="window.handleSosLifecycleBtn && window.handleSosLifecycleBtn(this)" class="px-3.5 py-1.5 rounded-xl ${btnCls} text-xs font-extrabold shrink-0 cursor-pointer transition-colors shadow-sm">
+              ${btnLabel}
+            </button>`;
+        }
         hud.innerHTML = `
           <div class="bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.5)] border ${arrived ? 'border-emerald-400' : 'border-sky-400/70'} flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -2309,7 +2327,7 @@
               </div>
               <div class="min-w-0">
                 <div class="text-[10px] font-black uppercase tracking-wider ${arrived ? 'text-emerald-400' : 'text-sky-300'} flex items-center gap-1.5">
-                  <span>${arrived ? 'Arrived at Evacuation Site' : 'Navigating to'}</span>
+                  <span>${arrived ? (isRescuerMapPage ? 'Arrived at SOS Location' : 'Arrived at Evacuation Site') : 'Navigating to'}</span>
                 </div>
                 <div class="text-xs sm:text-sm font-black text-white truncate leading-tight">${cleanDestTitle}</div>
                 <div class="flex items-center gap-2 mt-0.5 text-[11px] font-extrabold">
@@ -2318,12 +2336,11 @@
                 </div>
               </div>
             </div>
-            <button type="button" onclick="window.clearEvakWarDirections()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-xs font-extrabold shrink-0 cursor-pointer transition-colors">
-              End
-            </button>
+            ${actionBtnHtml}
           </div>
         `;
       };
+      window._evwRenderCurrentNavHud = () => renderNavHud(window._evakwarActiveNav && typeof window._evakwarActiveNav.remMeters === 'number' ? window._evakwarActiveNav.remMeters : distMeters, distMeters <= 30);
 
       renderNavHud(distMeters, distMeters <= 30);
 
@@ -5800,15 +5817,15 @@
             <!-- SYSTEM ALERT BANNER -->
             
               <div id="residentSystemAlertBanner"
-                class="rounded-3xl bg-gradient-to-br from-amber-400 via-yellow-400 to-amber-500 text-black border-2 border-amber-600 shadow-amber-500/20 p-5 sm:p-6 shadow-md relative overflow-hidden border transition-all duration-300">
+                class="rounded-3xl bg-gradient-to-br from-red-600 via-rose-600 to-red-700 text-white shadow-red-500/20 p-5 sm:p-6 shadow-md relative overflow-hidden border transition-all duration-300">
                 <div class="absolute inset-0 bg-white/5 backdrop-blur-xs pointer-events-none"></div>
                 <div class="absolute -right-6 -bottom-6 opacity-15 transform rotate-12 pointer-events-none">
-                  <i id="residentAlertBgIcon" class="ph ph-warning text-9xl text-black"></i>
+                  <i id="residentAlertBgIcon" class="ph ph-siren text-9xl text-white"></i>
                 </div>
 
                 <div class="relative z-10 space-y-2.5">
                   <div
-                    class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-black/10 border border-black/30 text-black">
+                    class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest bg-black/20 border border-white/10 text-white">
                     <span id="residentAlertPingDot"
                       class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
                     <span id="residentAlertStatusLabel">
@@ -5816,20 +5833,20 @@
                     </span>
                   </div>
                   <h2 id="residentAlertTitle"
-                    class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-black/75">
-                    FLOOD WATCH: Heavy Rainfall Warning
+                    class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-white/85">
+                    MANDATORY EVACUATION: Critical Danger
                   </h2>
                   <p id="residentAlertMessage"
-                    class="text-lg sm:text-2xl font-black leading-snug tracking-tight text-black">
-                    test
+                    class="text-lg sm:text-2xl font-black leading-snug tracking-tight text-white">
+                    DEFENSE NA KITA TOM
                   </p>
 
                   <div id="residentAlertTimeWrapper" class=" pt-1">
                     <div
-                      class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-black/5 border border-black/25 text-black font-bold text-xs shadow-xs">
+                      class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-black/20 backdrop-blur-md border border-white/10 text-white font-semibold text-xs shadow-xs">
                       <i class="ph ph-clock text-base"></i>
                       <span id="residentAlertTimeText">
-                        Dec 1, 2026 • 7:24 AM
+                        Dec 2, 2026 • 12:17 PM
                       </span>
                     </div>
                   </div>
@@ -5963,16 +5980,16 @@
                   <div class="flex items-center gap-3 min-w-0 flex-1">
                     <div
                       class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-blue-50 to-indigo-100 text-blue-600 flex items-center justify-center text-2xl sm:text-4xl shadow-inner shrink-0">
-                      <i id="dashWeatherIcon" class="ph ph-cloud-rain"></i>
+                      <i id="dashWeatherIcon" class="ph ph-sun"></i>
                     </div>
                     <div class="min-w-0 flex-1">
                       <div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
                         <span id="dashTemp"
                           class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-none">
-                          25°C
+                          26.9°C
                         </span>
                         <span id="dashStatus" class="text-xs sm:text-base font-bold text-blue-600 truncate">
-                          Scattered Rain Showers
+                          Clear Skies
                         </span>
                       </div>
                       <div
@@ -5983,7 +6000,7 @@
                         </span>
                         <span class="text-slate-300 shrink-0">•</span>
                         <span id="weatherLastUpdatedText" class="text-slate-400 shrink-0 truncate">
-                          Updated 8:18 AM
+                          Updated 4:09 PM
                         </span>
                       </div>
                     </div>
@@ -6019,7 +6036,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Rainfall
                       </div>
                       <div id="dashRain" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        0.05 <span
+                        0 <span
                             class="text-[9px] sm:text-[10px] font-normal text-slate-500">mm</span>
                       </div>
                       <div id="dashRainAlert" class="hidden"></div>
@@ -6037,7 +6054,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wind
                         Speed</div>
                       <div id="dashWind" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        16.6
+                        15.3
                           <span class="text-[9px] sm:text-[10px] font-normal text-slate-500">km/h</span>
                       </div>
                       <div id="dashGusts" class="hidden"></div>
@@ -6055,7 +6072,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Humidity
                       </div>
                       <div id="dashHumidity" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        95%
+                        76%
                       </div>
                     </div>
                   </div>
@@ -6071,7 +6088,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pressure
                       </div>
                       <div id="dashPressure" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        1005.1
+                        1002.8
                           <span class="text-[9px] sm:text-[10px] font-normal text-slate-500">hPa</span>
                       </div>
                     </div>
@@ -6116,11 +6133,11 @@
                   <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500 px-0.5">
                     <span id="residentPagasaVideoTitle"
                       class="truncate font-semibold text-slate-700 max-w-[240px] sm:max-w-md"
-                      title="Public Weather Forecast issued at 5:00 AM | December 01, 2026 - Tuesday">
-                      Public Weather Forecast issued at 5:00 AM | December 01, 2026 - Tuesday
+                      title="Public Weather Forecast issued at 5:00 PM | December 12, 2026 - Wednesday">
+                      Public Weather Forecast issued at 5:00 PM | December 12, 2026 - Wednesday
                     </span>
                     <span id="residentPagasaVideoPublished" class="text-[10px] font-medium text-slate-500 shrink-0">
-                      Issued: Dec 1, 2026 • 5:35 AM PHT
+                      Issued: Dec 2, 2026 • 7:12 AM PHT
                     </span>
                   </div>
 
@@ -6128,7 +6145,7 @@
                     <!-- Active YouTube Player Frame (Always Visible) -->
                     <div id="residentPagasaPlayerContainer"
                       class="relative w-full aspect-video rounded-2xl overflow-hidden bg-slate-950 border border-slate-200/80 shadow-inner">
-                      <iframe id="residentPagasaVideoIframe" src="https://www.youtube-nocookie.com/embed/a_NJGT5K5so?rel=0&amp;autoplay=0&amp;enablejsapi=1" title="Public Weather Forecast issued at 5:00 AM | December 01, 2026 - Tuesday"
+                      <iframe id="residentPagasaVideoIframe" src="https://www.youtube-nocookie.com/embed/29ycy5uP5e4?rel=0&amp;autoplay=0&amp;enablejsapi=1" title="Public Weather Forecast issued at 5:00 PM | December 12, 2026 - Wednesday"
                         class="absolute inset-0 w-full h-full border-0"
                         allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowfullscreen></iframe>
@@ -6276,7 +6293,7 @@
     }
 
     // Dynamic DOST-PAGASA Video Sync (Reusing /api/weather/pagasa)
-    let currentResidentPagasaVideoId = 'a_NJGT5K5so';
+    let currentResidentPagasaVideoId = '29ycy5uP5e4';
     let currentResidentPagasaIsLive = ('false' === 'true');
 
     async function checkResidentPagasaVideoUpdate() {

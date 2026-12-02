@@ -984,7 +984,7 @@
               </div>
             ` : `
             <div class="grid grid-cols-2 gap-1 text-xs">
-              <button type="button" data-dest-lat="${lat}" data-dest-lng="${lng}" data-dest-name="${String('SOS: ' + resName).replace(/"/g, '&quot;')}" onclick="window.showEvakWarDirections(this.getAttribute('data-dest-lat'), this.getAttribute('data-dest-lng'), this.getAttribute('data-dest-name'))" class="py-1.5 px-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
+              <button type="button" data-sos-id="${sosAlert.id}" data-sos-status="${status}" data-dest-lat="${lat}" data-dest-lng="${lng}" data-dest-name="${String('SOS: ' + resName).replace(/"/g, '&quot;')}" onclick="window._evwNavSosContext = { sosId: this.getAttribute('data-sos-id'), status: this.getAttribute('data-sos-status') || 'ACTIVE', lat: Number(this.getAttribute('data-dest-lat')), lng: Number(this.getAttribute('data-dest-lng')), name: this.getAttribute('data-dest-name') }; window.showEvakWarDirections(this.getAttribute('data-dest-lat'), this.getAttribute('data-dest-lng'), this.getAttribute('data-dest-name'))" class="py-1.5 px-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] shadow-xs flex items-center justify-center gap-1 transition-all truncate cursor-pointer active:scale-98">
                 <i class="ph ph-navigation-arrow text-xs shrink-0"></i> Route
               </button>
 
@@ -2301,6 +2301,24 @@
         if (!hud) return;
         const kmStr = formatRemKm(remMeters);
         const mins = Math.max(1, Math.round(remMeters / 75));
+        const isRescuerMapPage = (window.location.pathname || '').includes('/rescuer/map');
+        const navSos = window._evwNavSosContext && window._evwNavSosContext.sosId ? window._evwNavSosContext : null;
+        let actionBtnHtml = `
+            <button type="button" onclick="window.clearEvakWarDirections()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-xs font-extrabold shrink-0 cursor-pointer transition-colors">
+              End
+            </button>`;
+        if (isRescuerMapPage && navSos) {
+          const st = String(navSos.status || 'ACTIVE').toUpperCase();
+          const nextSt = (st === 'ACTIVE' || st === 'ACKNOWLEDGED') ? 'RESPONDING' : (st === 'RESPONDING' ? 'RESCUED' : 'RESOLVED');
+          const btnLabel = (st === 'ACTIVE' || st === 'ACKNOWLEDGED') ? 'Rescue' : (st === 'RESPONDING' ? 'Rescued' : 'Resolve');
+          const btnCls = (st === 'ACTIVE' || st === 'ACKNOWLEDGED')
+            ? 'bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50'
+            : 'bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/50';
+          actionBtnHtml = `
+            <button type="button" id="evwNavRescueActionBtn" data-sos-id="${navSos.sosId}" data-next-status="${nextSt}" onclick="window.handleSosLifecycleBtn && window.handleSosLifecycleBtn(this)" class="px-3.5 py-1.5 rounded-xl ${btnCls} text-xs font-extrabold shrink-0 cursor-pointer transition-colors shadow-sm">
+              ${btnLabel}
+            </button>`;
+        }
         hud.innerHTML = `
           <div class="bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-3.5 py-2.5 shadow-[0_14px_34px_rgba(15,23,42,0.5)] border ${arrived ? 'border-emerald-400' : 'border-sky-400/70'} flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -2309,7 +2327,7 @@
               </div>
               <div class="min-w-0">
                 <div class="text-[10px] font-black uppercase tracking-wider ${arrived ? 'text-emerald-400' : 'text-sky-300'} flex items-center gap-1.5">
-                  <span>${arrived ? 'Arrived at Evacuation Site' : 'Navigating to'}</span>
+                  <span>${arrived ? (isRescuerMapPage ? 'Arrived at SOS Location' : 'Arrived at Evacuation Site') : 'Navigating to'}</span>
                 </div>
                 <div class="text-xs sm:text-sm font-black text-white truncate leading-tight">${cleanDestTitle}</div>
                 <div class="flex items-center gap-2 mt-0.5 text-[11px] font-extrabold">
@@ -2318,12 +2336,11 @@
                 </div>
               </div>
             </div>
-            <button type="button" onclick="window.clearEvakWarDirections()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-xs font-extrabold shrink-0 cursor-pointer transition-colors">
-              End
-            </button>
+            ${actionBtnHtml}
           </div>
         `;
       };
+      window._evwRenderCurrentNavHud = () => renderNavHud(window._evakwarActiveNav && typeof window._evakwarActiveNav.remMeters === 'number' ? window._evakwarActiveNav.remMeters : distMeters, distMeters <= 30);
 
       renderNavHud(distMeters, distMeters <= 30);
 
@@ -6209,7 +6226,7 @@
 
                 <div
                   class="border-t border-slate-700/60 pt-3 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>Issued: Dec 1, 2026 • 7:30 AM PHT</span>
+                  <span>Issued: Dec 2, 2026 • 4:10 PM PHT</span>
                   <button type="button" onclick="window.evwSwitchWeatherView('sensor')"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer">
                     <i class="ph ph-broadcast"></i> View Live LoRa Sensor Data

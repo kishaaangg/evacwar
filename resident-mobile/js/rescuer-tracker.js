@@ -66,27 +66,9 @@
   }
 
   function updateTrackingIndicator() {
-    let indicator = document.getElementById('rescuerTrackingIndicator');
-    if (activeSosIds.size === 0) {
-      if (indicator) indicator.remove();
-      return;
-    }
-
-    if (!indicator) {
-      indicator = document.createElement('div');
-      indicator.id = 'rescuerTrackingIndicator';
-      indicator.className = 'fixed top-16 right-4 z-40 bg-indigo-600/95 backdrop-blur-md text-white px-3 py-1.5 rounded-full shadow-lg border border-indigo-400/40 flex items-center gap-2 text-xs font-black tracking-wide animate-pulse pointer-events-auto';
-      document.body.appendChild(indicator);
-    }
-
-    const idsList = Array.from(activeSosIds).map(id => `#${id}`).join(', ');
-    indicator.innerHTML = `
-      <span class="relative flex h-2.5 w-2.5">
-        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-      </span>
-      <span>Multi-Rescue GPS Active (${activeSosIds.size} SOS: ${idsList})</span>
-    `;
+    // Keep GPS tracking active silently in the background without cluttering the top map UI
+    const indicator = document.getElementById('rescuerTrackingIndicator');
+    if (indicator) indicator.remove();
   }
 
   function calculateDistance(lat1, lon1, lat2, lon2) {
@@ -173,7 +155,7 @@
           });
         }
       }
-      showTrackerToast(`Added SOS #${numericId} to Active Multi-Rescue Queue (${activeSosIds.size} active)`, 'success');
+      // Tracking started silently — no corner toast popup needed while navigating/rescuing
     },
 
     /**

@@ -85,48 +85,22 @@
                     <span class="hidden xl:inline">My Location</span>
                   </button>
 
-                  <!-- Rescue Multi-Stop Path Auto-Router Button (Rescuer SOS Only — No Nearest Evac) -->
-                  <button id="btnRescuerMultiRoute" type="button" onclick="window.drawRescuerMultiStopRoute && window.drawRescuerMultiStopRoute(true)"
-                    class="bg-rose-600 hover:bg-rose-500 text-white shadow-md rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 transition-transform active:scale-95 shrink-0 cursor-pointer"
-                    title="Route Shortest Multi-Stop Rescue Path">
-                    <i class="ph ph-path text-sm"></i>
-                    <span>Rescue Path</span>
+                  <!-- Map Legend Toggle Button (Right beside My Location) -->
+                  <button id="btnToggleLegend" type="button" onclick="toggleMapLegend()"
+                    class="bg-white/95 backdrop-blur-md shadow-md hover:bg-blue-50 text-blue-700 border border-slate-200/80 rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-transform active:scale-95 shrink-0 cursor-pointer"
+                    title="Toggle Map Legend">
+                    <i class="ph ph-map-trifold text-sm text-blue-600"></i>
+                    <span>Legend</span>
                   </button>
                 </div>
               </div>
 
             </div>
-
-            <!-- Floating Active Rescue Path HUD (Shown while routing to 1 or more SOS stops) -->
-            <div id="rescuerActivePathHud"
-              class="hidden absolute top-14 sm:top-16 left-2 right-12 sm:left-4 sm:right-auto sm:max-w-md z-20 pointer-events-auto">
-              <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-emerald-200 px-3 py-2.5 flex items-center justify-between gap-2.5">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black text-xs shrink-0 shadow-xs">
-                    <i class="ph ph-navigation-arrow-fill text-base"></i>
-                  </div>
-                  <div class="min-w-0">
-                    <div id="rescuerHudPrimary" class="text-xs font-black text-slate-900 truncate">STOP #1 • Routing...</div>
-                    <div id="rescuerHudSecondary" class="text-[10.5px] font-bold text-emerald-700 truncate">Calculating shortest road path...</div>
-                  </div>
-                </div>
-                <button type="button" onclick="window.clearRescuerMultiStopRoute && window.clearRescuerMultiStopRoute()"
-                  class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] font-extrabold shrink-0 cursor-pointer">
-                  End
-                </button>
-              </div>
-            </div>
           </div>
 
-          <!-- Floating Map Legend (Right Side - Collapsible) -->
+          <!-- Floating Map Legend Card Panel (Right Side - Collapsible, toggled from top bar Legend button) -->
           <div id="mapLegendContainer"
-            class="absolute top-16 sm:top-20 right-2 sm:right-4 z-20 pointer-events-none flex flex-col items-end">
-            <!-- Toggle Button (Icon only) -->
-            <button id="btnToggleLegend" type="button" onclick="toggleMapLegend()"
-              class="bg-white/95 backdrop-blur-md shadow-md hover:bg-blue-50 text-blue-600 border border-slate-200/90 rounded-full w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center transition-all active:scale-95 cursor-pointer pointer-events-auto shrink-0 mb-1.5"
-              title="Toggle Map Legend">
-              <i class="ph ph-map-trifold text-base sm:text-lg font-bold"></i>
-            </button>
+            class="absolute top-14 sm:top-16 right-2 sm:right-4 z-20 pointer-events-none flex flex-col items-end">
 
             <!-- Legend Card Panel (Hidden initially on rescuer view) -->
             <div id="mapLegendCard"
@@ -279,11 +253,6 @@
                     <%= locals.activeSosAlerts ? locals.activeSosAlerts.length : 0 %> Active
                   </span>
                 </div>
-                <button type="button" onclick="event.stopPropagation(); window.drawRescuerMultiStopRoute && window.drawRescuerMultiStopRoute(true)"
-                  class="text-[11px] font-black text-emerald-950 bg-emerald-400 hover:bg-emerald-300 px-2.5 py-1 rounded-full border border-emerald-500 shadow-2xs flex items-center gap-1 cursor-pointer transition-all shrink-0">
-                  <i class="ph ph-path text-xs"></i>
-                  <span>Route Path</span>
-                </button>
               </div>
             </div>
 
@@ -2817,29 +2786,9 @@
           return;
         }
 
-        if (bar) bar.classList.remove('hidden');
-        const totalMins = Math.max(1, Math.ceil((q.totalKm / 24) * 60));
-        if (sumEl) {
-          sumEl.textContent = `${q.stops.length} ${q.stops.length === 1 ? 'Stop' : 'Stops'} • ${(q.totalKm * 1000 < 1000) ? Math.round(q.totalKm * 1000) + ' m' : q.totalKm.toFixed(2) + ' km'} • ~${totalMins} min`;
-        }
+        // Keep queue bar hidden and avoid STOP #1 clutter; still keep SOS cards sorted nearest-first with clean distance pill
+        if (bar) bar.classList.add('hidden');
 
-        if (stepsEl) {
-          stepsEl.innerHTML = q.stops.map((st, idx) => {
-            const distStr = st.legDistKm * 1000 < 1000 ? `${Math.round(st.legDistKm * 1000)}m` : `${st.legDistKm.toFixed(2)}km`;
-            const arrowHtml = idx < q.stops.length - 1 ? `<i class="ph ph-arrow-right text-emerald-400 font-bold"></i>` : '';
-            return `
-              <button type="button" data-lat="${st.lat}" data-lng="${st.lng}" data-sos-id="${st.id}" onclick="flyToSosAndFocus(this)"
-                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border ${idx === 0 ? 'border-emerald-400 text-white' : 'border-slate-700 text-slate-200'} flex items-center gap-1.5 cursor-pointer transition-all">
-                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black ${idx === 0 ? 'bg-emerald-500 text-slate-950' : 'bg-indigo-600 text-white'}">STOP #${st.stopNumber}</span>
-                <span class="font-extrabold text-xs">${st.name}</span>
-                <span class="font-mono text-[10px] text-emerald-300">(+${distStr} • ~${st.etaMins}m)</span>
-              </button>
-              ${arrowHtml}
-            `;
-          }).join('');
-        }
-
-        // Decorate & reorder SOS cards inside the sliding bottom sheet in exact Stop #1 -> Stop #2 order
         if (feedList) {
           q.stops.forEach((st, idx) => {
             const card = document.getElementById(`sos_card_${st.id}`);
@@ -2851,7 +2800,6 @@
                 ? (st.isMine ? 'Nearest • Auto-Assigned' : 'Nearest to You')
                 : (st.isMine ? 'Auto-Assigned Along Path' : `+${distStr} Along Path`);
               slot.innerHTML = `
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${idx === 0 ? 'bg-emerald-600 text-white' : 'bg-indigo-600 text-white'}">STOP #${st.stopNumber}</span>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/90 text-slate-700 border border-slate-200">${distStr} • ~${st.etaMins} min</span>
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${st.isMine ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">${pathLabel}</span>
               `;
@@ -2909,78 +2857,11 @@
         window._activeRescuerMultiRouteCoords = routeGeometryCoords.slice();
         window._activeRescuerPrimaryStopName = (q.stops[0] && q.stops[0].name) || 'SOS Stop #1';
 
-        const activeMap = window._activeEvacwarMap || mapInstance;
-        if (activeMap && typeof activeMap.getSource === 'function') {
-          const multiGeoJson = {
-            type: 'FeatureCollection',
-            features: [{
-              type: 'Feature',
-              geometry: { type: 'LineString', coordinates: routeGeometryCoords }
-            }]
-          };
-          try {
-            const src = activeMap.getSource('rescuer-multistop-route-src');
-            if (src) {
-              src.setData(multiGeoJson);
-            } else {
-              activeMap.addSource('rescuer-multistop-route-src', { type: 'geojson', data: multiGeoJson });
-              activeMap.addLayer({
-                id: 'rescuer-multistop-route-glow',
-                type: 'line',
-                source: 'rescuer-multistop-route-src',
-                layout: { 'line-join': 'round', 'line-cap': 'round' },
-                paint: { 'line-color': '#10b981', 'line-width': 10, 'line-opacity': 0.28 }
-              });
-              activeMap.addLayer({
-                id: 'rescuer-multistop-route-line',
-                type: 'line',
-                source: 'rescuer-multistop-route-src',
-                layout: { 'line-join': 'round', 'line-cap': 'round' },
-                paint: { 'line-color': '#059669', 'line-width': 5, 'line-opacity': 0.95 }
-              });
-            }
-
-            // Render numbered STOP #1, STOP #2 badges on MapLibre
-            rescuerStopMarkers.forEach(m => { try { m.remove(); } catch (_) {} });
-            rescuerStopMarkers = [];
-            if (typeof maplibregl !== 'undefined') {
-              q.stops.forEach((st, idx) => {
-                const badgeEl = document.createElement('div');
-                badgeEl.style.cssText = `background:${idx === 0 ? '#059669' : '#4f46e5'};color:#fff;font-weight:900;font-size:11px;padding:3px 7px;border-radius:9999px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.35);white-space:nowrap;pointer-events:none;`;
-                badgeEl.textContent = `STOP #${st.stopNumber}`;
-                const m = new maplibregl.Marker({ element: badgeEl, offset: [0, -34] })
-                  .setLngLat([st.lng, st.lat])
-                  .addTo(activeMap);
-                rescuerStopMarkers.push(m);
-              });
-
-              if (autoZoom && routeGeometryCoords.length >= 2) {
-                const b = new maplibregl.LngLatBounds(routeGeometryCoords[0], routeGeometryCoords[0]);
-                routeGeometryCoords.forEach(c => b.extend(c));
-                activeMap.fitBounds(b, { padding: { top: 110, bottom: 110, left: 40, right: 40 }, maxZoom: 17, duration: 900 });
-              }
-            }
-          } catch (_) {}
+        // Keep rescue routing unified on the blue "Navigating to" HUD (no green line or STOP #1 clutter)
+        if (typeof window.clearRescuerMultiStopRoute === 'function') {
+          window.clearRescuerMultiStopRoute();
         }
-
-        // Update floating Active Rescue Path HUD
-        const hud = document.getElementById('rescuerActivePathHud');
-        const hudPrimary = document.getElementById('rescuerHudPrimary');
-        const hudSecondary = document.getElementById('rescuerHudSecondary');
-        if (hud && hudPrimary && hudSecondary) {
-          const s1 = q.stops[0];
-          const totalDistTxt = totalMeters < 1000 ? `${Math.round(totalMeters)} m` : `${(totalMeters / 1000).toFixed(2)} km`;
-          const totalMinTxt = Math.max(1, Math.ceil(totalSecs / 60));
-          hudPrimary.textContent = `STOP #1: ${s1.name} • ${totalDistTxt} • ~${totalMinTxt} min`;
-          if (q.stops.length > 1) {
-            const s2 = q.stops[1];
-            const s2Dist = s2.legDistKm * 1000 < 1000 ? `${Math.round(s2.legDistKm * 1000)}m` : `${s2.legDistKm.toFixed(2)}km`;
-            hudSecondary.textContent = `Next along path: STOP #2 ${s2.name} (+${s2Dist})${q.stops.length > 2 ? ` + ${q.stops.length - 2} more` : ''} • Following San Rafael Orange Road`;
-          } else {
-            hudSecondary.textContent = `${usedRoadRouting ? 'Following San Rafael Orange Road Path' : 'Direct Rescue Path'} • Tap Stop to Update Status`;
-          }
-          hud.classList.remove('hidden');
-        }
+        return;
       };
 
       // Live Green Rescue Route Trimming: erases passed segments behind the Rescuer as they walk/drive toward the SOS!
@@ -3144,6 +3025,8 @@
           if (nextStatus === 'RESOLVED') {
             removeSosMarker(sosId, residentId);
             if (typeof window.clearRescuerMultiStopRoute === 'function') window.clearRescuerMultiStopRoute();
+            if (typeof window.clearEvakWarDirections === 'function') window.clearEvakWarDirections();
+            window._evwNavSosContext = null;
           } else if (matchedAlert) {
             const updatedLocal = Object.assign({}, matchedAlert, {
               status: nextStatus,
@@ -3152,25 +3035,22 @@
               responder_name: rName
             });
             addOrUpdateSosMarker(updatedLocal, false, false);
-            if (nextStatus === 'ACKNOWLEDGED' || nextStatus === 'RESPONDING') {
-              setTimeout(() => {
-                if (typeof window.drawRescuerMultiStopRoute === 'function') window.drawRescuerMultiStopRoute(true);
-              }, 250);
+            const tLat = Number(updatedLocal.latitude || updatedLocal.lat);
+            const tLng = Number(updatedLocal.longitude || updatedLocal.lng);
+            const tName = 'SOS: ' + (updatedLocal.name || updatedLocal.residentName || 'Resident');
+            window._evwNavSosContext = { sosId: String(sosId), status: nextStatus, lat: tLat, lng: tLng, name: tName };
+            if (typeof window._evwRenderCurrentNavHud === 'function' && window._evakwarActiveNav) {
+              window._evwRenderCurrentNavHud();
+            } else if ((nextStatus === 'ACKNOWLEDGED' || nextStatus === 'RESPONDING') && isFinite(tLat) && isFinite(tLng) && typeof window.showEvakWarDirections === 'function') {
+              window.showEvakWarDirections(tLat, tLng, tName);
             }
           }
-          if (typeof window.updateRescuerMultiStopQueue === 'function') window.updateRescuerMultiStopQueue();
         };
 
         // Pure off-grid LoRa SOS (not in MySQL) OR offline mode: complete immediately via Rescuer LoRa Node!
         const isPureLoraId = String(sosId).startsWith('lora_');
         if (!navigator.onLine || isPureLoraId) {
           applyLocalOfflineUpdate();
-          showSosToast(
-            sentViaLoRaNode
-              ? `📡 Sent ${nextStatus} via Rescuer LoRa Node (433.875 MHz)!`
-              : `Saved ${nextStatus} locally. Connect Rescuer LoRa Node to transmit off-grid.`,
-            sentViaLoRaNode ? 'success' : 'info'
-          );
           btnEl.disabled = false; btnEl.classList.remove('opacity-50');
           return;
         }
@@ -3184,28 +3064,29 @@
           });
           const data = await res.json();
           if (data.success) {
-            showSosToast(
-              sentViaLoRaNode
-                ? `✅ ${data.message || 'Status updated'} (+ Sent via LoRa Node)`
-                : (data.message || 'Status updated!'),
-              'success'
-            );
             if (nextStatus === 'ACKNOWLEDGED' || nextStatus === 'RESPONDING' || nextStatus === 'RESCUED') {
               if (window.EvakWarRescuerTracker) window.EvakWarRescuerTracker.startTracking(Number(sosId));
             } else if (nextStatus === 'RESOLVED') {
               if (window.EvakWarRescuerTracker) window.EvakWarRescuerTracker.stopTracking(Number(sosId));
             }
-            if (data.alert) addOrUpdateSosMarker(data.alert, false); else setTimeout(() => window.location.reload(), 600);
-            setTimeout(() => {
-              if (nextStatus === 'ACKNOWLEDGED' || nextStatus === 'RESPONDING') {
-                if (typeof window.drawRescuerMultiStopRoute === 'function') window.drawRescuerMultiStopRoute(true);
-              } else if (nextStatus === 'RESOLVED') {
-                if (typeof window.clearRescuerMultiStopRoute === 'function') window.clearRescuerMultiStopRoute();
-                if (typeof window.updateRescuerMultiStopQueue === 'function') window.updateRescuerMultiStopQueue();
-              } else if (typeof window.drawRescuerMultiStopRoute === 'function') {
-                window.drawRescuerMultiStopRoute(false);
+            if (data.alert) addOrUpdateSosMarker(data.alert, false, false);
+            if (nextStatus === 'RESOLVED') {
+              if (typeof window.clearRescuerMultiStopRoute === 'function') window.clearRescuerMultiStopRoute();
+              if (typeof window.clearEvakWarDirections === 'function') window.clearEvakWarDirections();
+              window._evwNavSosContext = null;
+            } else {
+              const al = data.alert || matchedAlert || {};
+              const tLat = Number(al.latitude || al.lat);
+              const tLng = Number(al.longitude || al.lng);
+              const tName = 'SOS: ' + (al.name || al.residentName || 'Resident');
+              window._evwNavSosContext = { sosId: String(sosId), status: nextStatus, lat: tLat, lng: tLng, name: tName };
+              if (typeof window._evwRenderCurrentNavHud === 'function' && window._evakwarActiveNav) {
+                window._evwRenderCurrentNavHud();
+              } else if ((nextStatus === 'ACKNOWLEDGED' || nextStatus === 'RESPONDING') && isFinite(tLat) && isFinite(tLng) && typeof window.showEvakWarDirections === 'function') {
+                window.showEvakWarDirections(tLat, tLng, tName);
               }
-            }, 350);
+            }
+            btnEl.disabled = false; btnEl.classList.remove('opacity-50');
           } else {
             showSosToast(data.message || 'Unable to update SOS status.', 'error');
             if (data.alert) {
@@ -3216,12 +3097,6 @@
           }
         } catch (err) {
           applyLocalOfflineUpdate();
-          showSosToast(
-            sentViaLoRaNode
-              ? `📡 Offline: Sent ${nextStatus} via Rescuer LoRa Node (433.875 MHz)!`
-              : 'Offline: Updated locally (pair Rescuer LoRa Node for RF ACK).',
-            sentViaLoRaNode ? 'success' : 'info'
-          );
           btnEl.disabled = false; btnEl.classList.remove('opacity-50');
         }
       }

@@ -1068,6 +1068,7 @@
                   window._residentSosActiveRouteCoords = null;
                   window._residentSosLastDestKey = null;
                   window._lastRescuerCoords = null;
+                  window._lockedRescuerDisplayName = null;
                   return;
                 }
                 // Prevent status oscillation between RESPONDING and ACTIVE once a real online rescuer is already en route
@@ -1094,6 +1095,18 @@
                 const s4 = document.getElementById('stepSos4');
 
                 const hasRealOnlineRescuer = !isGenericOrFakeRescuerName(responderName) && isValidCoordinate(rescuerLat, rescuerLng);
+
+                // Normalize rescuer name to consistent First + Last (prevents flickering between "Michael Paz" and "Michael Tiaba Paz" across Socket.IO vs HTTP polls!)
+                if (hasRealOnlineRescuer) {
+                  const nameTokens = String(responderName || '').trim().split(/\s+/).filter(Boolean);
+                  const canonicalName = nameTokens.length >= 3
+                    ? `${nameTokens[0]} ${nameTokens[nameTokens.length - 1]}`
+                    : nameTokens.join(' ');
+                  if (canonicalName) {
+                    responderName = canonicalName;
+                    window._lockedRescuerDisplayName = canonicalName;
+                  }
+                }
 
                 // If NO online rescuer is connected/assigned yet, do NOT plot a fake rescuer marker or green line at the Elementary School!
                 if (!hasRealOnlineRescuer) {
