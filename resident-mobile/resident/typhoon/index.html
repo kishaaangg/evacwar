@@ -1748,6 +1748,14 @@
         try { navigator.geolocation.clearWatch(window._evakwarNavWatchId); } catch (_) {}
         window._evakwarNavWatchId = null;
       }
+      if (window._evwHeadingListener) {
+        try {
+          window.removeEventListener('deviceorientationabsolute', window._evwHeadingListener, true);
+          window.removeEventListener('deviceorientation', window._evwHeadingListener, true);
+        } catch (_) {}
+        window._evwHeadingListener = null;
+      }
+      window._evakwarNavStarted = false;
       window._evakwarActiveNav = null;
 
       const map = window._activeEvakWarMap;
@@ -1872,12 +1880,68 @@
         if (isRescuerPage && typeof userGpsMarker !== 'undefined' && userGpsMarker && typeof userGpsMarker.setLngLat === 'function') {
           userGpsMarker.setLngLat([oLng, oLat]);
         } else {
-          const originEl = (isRescuerPage && typeof window.createMaplibreRescuerMarkerEl === 'function')
-            ? window.createMaplibreRescuerMarkerEl({ isSelf: true })
-            : (window.createMaplibreGpsMarkerEl ? window.createMaplibreGpsMarkerEl() : document.createElement('div'));
+          let originEl;
+          if (isRescuerPage && typeof window.createMaplibreRescuerMarkerEl === 'function') {
+            originEl = window.createMaplibreRescuerMarkerEl({ isSelf: true });
+          } else {
+            // Resident blue GPS dot with Google-Maps-style directional heading cone
+            originEl = document.createElement('div');
+            originEl.style.cssText = 'position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center;pointer-events:none;';
+            originEl.innerHTML = `
+              <div id="evwNavHeadingCone" style="position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;transform:rotate(0deg);transition:transform 0.18s linear;pointer-events:none;">
+                <svg viewBox="0 0 54 54" width="54" height="54" style="overflow:visible;">
+                  <defs>
+                    <linearGradient id="evwConeGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.05"/>
+                      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.58"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M27 27 L11 3 A26 26 0 0 1 43 3 Z" fill="url(#evwConeGrad)" />
+                  <polygon points="27,4 23,12 31,12" fill="#2563eb" opacity="0.9"/>
+                </svg>
+              </div>
+              <div style="position:relative;z-index:2;width:16px;height:16px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 0 0 4px rgba(37,99,235,0.28), 0 2px 6px rgba(15,23,42,0.45);"></div>
+            `;
+          }
           window._evakwarDirectionsOriginMarker = new maplibregl.Marker({ element: originEl, anchor: 'center' })
             .setLngLat([oLng, oLat])
             .addTo(map);
+
+          // Rotate heading cone live via device compass (with initial bearing toward destination)
+          const setConeHeading = (deg) => {
+            if (!isFinite(deg)) return;
+            const cone = document.getElementById('evwNavHeadingCone');
+            if (cone) {
+              const mapBearing = (map && typeof map.getBearing === 'function') ? map.getBearing() : 0;
+              cone.style.transform = `rotate(${((deg - mapBearing) % 360 + 360) % 360}deg)`;
+            }
+          };
+          window._evwSetNavConeHeading = setConeHeading;
+          const initBearingRad = Math.atan2(
+            Math.sin((dLng - oLng) * Math.PI / 180) * Math.cos(dLat * Math.PI / 180),
+            Math.cos(oLat * Math.PI / 180) * Math.sin(dLat * Math.PI / 180) - Math.sin(oLat * Math.PI / 180) * Math.cos(dLat * Math.PI / 180) * Math.cos((dLng - oLng) * Math.PI / 180)
+          );
+          setConeHeading((initBearingRad * 180 / Math.PI + 360) % 360);
+
+          if (window._evwHeadingListener) {
+            try {
+              window.removeEventListener('deviceorientationabsolute', window._evwHeadingListener, true);
+              window.removeEventListener('deviceorientation', window._evwHeadingListener, true);
+            } catch (_) {}
+          }
+          window._evwHeadingListener = (ev) => {
+            let heading = null;
+            if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
+              heading = ev.webkitCompassHeading;
+            } else if (typeof ev.alpha === 'number' && isFinite(ev.alpha)) {
+              heading = (360 - ev.alpha) % 360;
+            }
+            if (heading !== null) setConeHeading(heading);
+          };
+          try {
+            window.addEventListener('deviceorientationabsolute', window._evwHeadingListener, true);
+            window.addEventListener('deviceorientation', window._evwHeadingListener, true);
+          } catch (_) {}
         }
       }
 
@@ -2297,15 +2361,54 @@
         return `${km.toFixed(2)} km`;
       };
 
+      window._evakwarNavStarted = false;
+      window.startEvakWarNavigation = function () {
+        window._evakwarNavStarted = true;
+        const activeMap = window._activeEvakWarMap || map;
+        const curLat = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lat)))
+          ? Number(window._lastKnownUserGps.lat)
+          : oLat;
+        const curLng = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lng)))
+          ? Number(window._lastKnownUserGps.lng)
+          : oLng;
+        // Request iOS compass permission if applicable
+        try {
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            DeviceOrientationEvent.requestPermission().catch(() => {});
+          }
+        } catch (_) {}
+        if (activeMap && isFinite(curLat) && isFinite(curLng)) {
+          if (typeof activeMap.flyTo === 'function') {
+            activeMap.flyTo({
+              center: [curLng, curLat],
+              zoom: 17.5,
+              duration: 750,
+              essential: true
+            });
+          } else if (typeof activeMap.panTo === 'function') {
+            activeMap.panTo({ lat: curLat, lng: curLng });
+            if (typeof activeMap.setZoom === 'function') activeMap.setZoom(17);
+          }
+        }
+        if (typeof window._evwRenderCurrentNavHud === 'function') {
+          window._evwRenderCurrentNavHud();
+        }
+      };
+
       const renderNavHud = (remMeters, arrived) => {
         if (!hud) return;
         const kmStr = formatRemKm(remMeters);
         const mins = Math.max(1, Math.round(remMeters / 75));
         const isRescuerMapPage = (window.location.pathname || '').includes('/rescuer/map');
         const navSos = window._evwNavSosContext && window._evwNavSosContext.sosId ? window._evwNavSosContext : null;
-        let actionBtnHtml = `
+        let actionBtnHtml = window._evakwarNavStarted
+          ? `
             <button type="button" onclick="window.clearEvakWarDirections()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 text-xs font-extrabold shrink-0 cursor-pointer transition-colors">
               End
+            </button>`
+          : `
+            <button type="button" onclick="window.startEvakWarNavigation()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white border border-blue-400/50 text-xs font-extrabold shrink-0 cursor-pointer transition-colors shadow-sm">
+              Start
             </button>`;
         if (isRescuerMapPage && navSos) {
           const st = String(navSos.status || 'ACTIVE').toUpperCase();
@@ -2380,9 +2483,12 @@
 
           window._lastKnownUserGps = { lat: uLat, lng: uLng, isFallback: false };
 
-          // Move live origin blue dot
+          // Move live origin blue dot & rotate directional cone if GPS heading is available
           if (window._evakwarDirectionsOriginMarker && typeof window._evakwarDirectionsOriginMarker.setLngLat === 'function') {
             window._evakwarDirectionsOriginMarker.setLngLat([uLng, uLat]);
+          }
+          if (typeof livePos.coords.heading === 'number' && isFinite(livePos.coords.heading) && typeof window._evwSetNavConeHeading === 'function') {
+            window._evwSetNavConeHeading(livePos.coords.heading);
           }
 
           // Project current GPS onto the remaining route and slice off all segments already passed behind the user
@@ -6226,7 +6332,7 @@
 
                 <div
                   class="border-t border-slate-700/60 pt-3 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>Issued: Dec 2, 2026 • 4:10 PM PHT</span>
+                  <span>Issued: Dec 2, 2026 • 4:51 PM PHT</span>
                   <button type="button" onclick="window.evwSwitchWeatherView('sensor')"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer">
                     <i class="ph ph-broadcast"></i> View Live LoRa Sensor Data

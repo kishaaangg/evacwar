@@ -72,26 +72,21 @@
                   <span class="hidden xl:inline">My Location</span>
                 </button>
 
-                <!-- Nearest Evacuation Site Auto-Router Button (Icon-only so all toolbar buttons fit cleanly) -->
-                <button id="btnNearestEvacRoute" type="button" onclick="window.findAndRouteNearestEvacCenter && window.findAndRouteNearestEvacCenter(true)"
-                  class="bg-emerald-600 hover:bg-emerald-500 text-white shadow-md rounded-full w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center transition-transform active:scale-95 shrink-0 cursor-pointer"
-                  title="Find &amp; Route to Nearest Evacuation Site" aria-label="Nearest Evacuation Site">
-                  <i class="ph ph-compass text-base"></i>
+                <!-- Map Legend Toggle Button (Right beside My Location; auto-route function preserved for alerts & SMS) -->
+                <button id="btnToggleLegend" type="button" onclick="toggleMapLegend()"
+                  class="bg-white/95 backdrop-blur-md shadow-md hover:bg-blue-50 text-blue-700 border border-slate-200/80 rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition-transform active:scale-95 shrink-0 cursor-pointer"
+                  title="Toggle Map Legend">
+                  <i class="ph ph-map-trifold text-sm text-blue-600"></i>
+                  <span>Legend</span>
                 </button>
               </div>
             </div>
 
           </div>
 
-          <!-- Floating Map Legend (Right Side - Collapsible) -->
+          <!-- Floating Map Legend Card Panel (Right Side - Collapsible, toggled from top bar Legend button) -->
           <div id="mapLegendContainer"
-            class="absolute top-16 sm:top-20 right-2 sm:right-4 z-20 pointer-events-none flex flex-col items-end">
-            <!-- Toggle Button (Icon only) -->
-            <button id="btnToggleLegend" type="button" onclick="toggleMapLegend()"
-              class="bg-white/95 backdrop-blur-md shadow-md hover:bg-blue-50 text-blue-600 border border-slate-200/90 rounded-full w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center transition-all active:scale-95 cursor-pointer pointer-events-auto shrink-0 mb-1.5"
-              title="Toggle Map Legend">
-              <i class="ph ph-map-trifold text-base sm:text-lg font-bold"></i>
-            </button>
+            class="absolute top-14 sm:top-16 right-2 sm:right-4 z-20 pointer-events-none flex flex-col items-end">
 
             <!-- Legend Card Panel (Hidden initially on resident view) -->
             <div id="mapLegendCard"
