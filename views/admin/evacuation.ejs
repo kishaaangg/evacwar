@@ -3892,10 +3892,35 @@
           if (!data) return;
           const st = String(data.status || '').toUpperCase();
           if (st === 'CANCELLED' || st === 'RESOLVED') {
-            removeSosMarker(data.id || data.sos_id, data.resident_id || data.residentId);
+            const cId = data.id || data.sos_id || data.sosId;
+            const cResId = data.resident_id || data.residentId;
+            removeSosMarker(cId, cResId);
+            if (typeof window.dismissGlobalDistressBanner === 'function') {
+              window.dismissGlobalDistressBanner(cId, cResId, true);
+            }
+            window.currentAdminSosAlerts = (window.currentAdminSosAlerts || []).filter(a =>
+              String(a.id || a.sos_id) !== String(cId) &&
+              !(cResId && Number(a.resident_id || a.residentId) === Number(cResId))
+            );
+            if (typeof updateAdminSosPanelList === 'function') updateAdminSosPanelList();
           } else {
             addOrUpdateSosMarker(data, true);
           }
+        });
+        window.addEventListener('evakwar:lora-cancel', (ev) => {
+          const data = ev && ev.detail;
+          if (!data) return;
+          const cId = data.id || data.sos_id || data.sosId;
+          const cResId = data.resident_id || data.residentId;
+          removeSosMarker(cId, cResId);
+          if (typeof window.dismissGlobalDistressBanner === 'function') {
+            window.dismissGlobalDistressBanner(cId, cResId, true);
+          }
+          window.currentAdminSosAlerts = (window.currentAdminSosAlerts || []).filter(a =>
+            String(a.id || a.sos_id) !== String(cId) &&
+            !(cResId && Number(a.resident_id || a.residentId) === Number(cResId))
+          );
+          if (typeof updateAdminSosPanelList === 'function') updateAdminSosPanelList();
         });
       }
       try {

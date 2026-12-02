@@ -1631,7 +1631,7 @@
               function cancelSosImmediately() {
                 window._residentCancelledSosAt = Date.now();
                 const cancelPayload = {
-                  id: (activeSosAlert && !isNaN(activeSosAlert.id)) ? activeSosAlert.id : null,
+                  id: (activeSosAlert && (activeSosAlert.sosId || activeSosAlert.id)) ? (activeSosAlert.sosId || activeSosAlert.id) : null,
                   resident_id: residentId || currentUserId || 1
                 };
 

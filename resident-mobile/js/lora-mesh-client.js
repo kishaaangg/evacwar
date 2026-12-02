@@ -1060,13 +1060,46 @@
           }
         } catch (_) {}
 
+        // Clear dedup cache so future SOS from this resident is never blocked
+        if (this._processedSosMap) {
+          try { this._processedSosMap.clear(); } catch (_) {}
+        }
+
+        const cancelDetail = {
+          ...parsed,
+          id: parsed.sosId || null,
+          sos_id: parsed.sosId || null,
+          resident_id: parsed.residentId || null,
+          status: 'CANCELLED',
+          transport: sourceTransport || 'LORA_433MHZ',
+          viaLoRa: true
+        };
+
         try {
-          window.dispatchEvent(new CustomEvent('evakwar:lora-cancel', {
-            detail: { ...parsed, status: 'CANCELLED', transport: sourceTransport || 'LORA_433MHZ', viaLoRa: true }
-          }));
+          window.dispatchEvent(new CustomEvent('evakwar:lora-cancel', { detail: cancelDetail }));
+          window.dispatchEvent(new CustomEvent('evakwar:lora-sos', { detail: cancelDetail }));
         } catch (_) {}
 
-        this.emit('sos', { ...parsed, status: 'CANCELLED' });
+        this.emit('sos', cancelDetail);
+
+        // Bridge inbound 433.875 MHz LoRa Cancel SOS to cloud webhook when online (e.g., Admin PC USB Hall Gateway)
+        // so MySQL cancels the SOS and broadcasts sos:cancel to all Admin & Rescuer maps!
+        if ((sourceTransport === 'USB_SERIAL' || sourceTransport === 'BLE') && typeof navigator !== 'undefined' && navigator.onLine && parsed.raw) {
+          try {
+            const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+              ? ''
+              : (this.serverUrl || 'https://evacwar.onrender.com').replace(/\/$/, '');
+            fetch(`${apiBase}/api/lora/webhook`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                packet: parsed.raw,
+                from: this.getResolvedNodeId() || '!d88b1a58',
+                transport: sourceTransport
+              })
+            }).catch(() => {});
+          } catch (_) {}
+        }
       } else if (parsed.type === 'SOS') {
         // Recover full resident name from offline roster if a legacy/noisy chunk truncated the tail (e.g. "An" -> "Angelica Tuyay", "Laure" -> "Laurence Sinfuego")
         let resolvedName = String(parsed.name || '').trim();

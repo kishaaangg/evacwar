@@ -2229,9 +2229,20 @@
         window.addEventListener('evakwar:lora-cancel', function (ev) {
           const pkt = ev && ev.detail;
           if (!pkt) return;
-          removeSosMarker(pkt.sosId || pkt.id, pkt.residentId || pkt.resident_id);
+          const cId = pkt.sosId || pkt.id || pkt.sos_id;
+          const cResId = pkt.residentId || pkt.resident_id;
+          removeSosMarker(cId, cResId);
+          if (typeof window.dismissGlobalDistressBanner === 'function') {
+            window.dismissGlobalDistressBanner(cId, cResId, true);
+          }
+          if (window._evwNavSosContext && String(window._evwNavSosContext.sosId) === String(cId)) {
+            if (typeof window.clearEvakWarDirections === 'function') window.clearEvakWarDirections();
+            window._evwNavSosContext = null;
+          }
+          if (window.EvakWarRescuerTracker && cId) {
+            try { window.EvakWarRescuerTracker.stopTracking(Number(cId)); } catch (_) {}
+          }
           if (typeof window.updateRescuerMultiStopQueue === 'function') window.updateRescuerMultiStopQueue();
-          showSosToast('Resident cancelled SOS via 433.875 MHz LoRa.', 'info');
         });
 
         window.addEventListener('evakwar:lora-ack', function (ev) {
