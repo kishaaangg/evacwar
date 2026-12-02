@@ -5734,35 +5734,61 @@
         if (document.visibilityState === 'visible') updateChatDots();
       });
 
+      var _notifiedAdminMsgIds = new Set();
       function onIncomingChat(msg) {
         if (!msg) return;
+        // Only notify non-Admin users about Admin Barangay Messages
+        if (!String(msg.senderRole || '').toLowerCase().includes('admin')) return;
+        if (window.Evacwar_USER && String(window.Evacwar_USER.role || '').toLowerCase() === 'admin') return;
+
+        var msgId = String(msg.msgId || msg.id || '').trim();
+        var msgText = String(msg.text || msg.message || '').trim();
+        if (!msgText) return;
+
+        // Persist into evw_admin_messages_v2 so Dashboard preview & Messages stay synced even when arriving via Wi-Fi
+        try {
+          var list = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]');
+          if (!Array.isArray(list)) list = [];
+          if (!msgId || !list.some(function (x) { return String(x.msgId || x.id) === msgId; })) {
+            list.push(msg);
+            if (list.length > 150) list = list.slice(-150);
+            localStorage.setItem('evw_admin_messages_v2', JSON.stringify(list));
+          }
+        } catch (_) {}
+
         const path = window.location.pathname.toLowerCase();
         if (path.includes('/chat')) return;
 
-        // Skip self-sent messages
-        var myName = '';
-        try {
-          myName = (localStorage.getItem('evw_user_full_name') || '').toLowerCase().trim();
-        } catch (_) {}
-        var sName = String(msg.senderName || '').toLowerCase().trim();
-        if (myName && sName && (sName === myName || sName.includes(myName) || myName.includes(sName))) {
-          return;
-        }
-
         try { localStorage.setItem('evw_chat_has_unread', 'true'); } catch (_) {}
         updateChatDots();
+
+        // Deduplicate notifications if received over both Wi-Fi and LoRa
+        if (msgId && _notifiedAdminMsgIds.has(msgId)) return;
+        if (msgId) _notifiedAdminMsgIds.add(msgId);
 
         // Native Android notification trigger (Wi-Fi / LAN or LoRa)
         if (window.AndroidBleBridge && typeof window.AndroidBleBridge.showChatNotification === 'function') {
           try {
             window.AndroidBleBridge.showChatNotification(
-              String(msg.msgId || msg.id || ''),
-              String(msg.senderRole || 'Resident'),
-              String(msg.senderName || 'Member'),
-              String(msg.text || msg.message || '')
+              msgId,
+              'Admin',
+              String(msg.senderName || 'Barangay Admin'),
+              msgText
             );
           } catch (_) {}
         }
+
+        // In-app toast + Web Notification ("You have a message from Admin")
+        try {
+          if (typeof window.EvacWarToast === 'function') {
+            window.EvacWarToast('You have a message from Admin: ' + msgText, 'info');
+          }
+        } catch (_) {}
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && !(window.AndroidBleBridge && typeof window.AndroidBleBridge.showChatNotification === 'function')) {
+            new Notification('You have a message from Admin', { body: msgText, tag: 'evw-admin-msg' });
+          }
+        } catch (_) {}
       }
 
       window.addEventListener('evakwar:lora-chat', function (e) {

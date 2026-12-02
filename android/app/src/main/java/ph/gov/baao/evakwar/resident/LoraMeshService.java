@@ -1332,6 +1332,11 @@ public class LoraMeshService extends Service {
         if (context == null) return;
         if (text == null || text.trim().isEmpty()) return;
 
+        // Admin-only Barangay Messages: ignore non-Admin messages
+        if (sRole == null || !sRole.trim().toLowerCase().contains("admin")) {
+            return;
+        }
+
         // 1. SUPPRESS SELF-NOTIFICATION: Never notify sender for their own messages!
         if (msgId != null && !msgId.trim().isEmpty() && locallySentMsgIds.contains(msgId.trim())) {
             Log.d("LoraMeshService", "Skipping self-notification for locally sent msgId: " + msgId);
@@ -1395,9 +1400,9 @@ public class LoraMeshService extends Service {
                 }
                 PendingIntent pi = PendingIntent.getActivity(context, 204, launchIntent, piFlags);
 
-                // Strict user requirement: Title: "EvakWar Group Chat", Content: "You have a message from EvakWar San Rafael Group Chat"
-                String notifTitle = "EvakWar Group Chat";
-                String notifBody = "You have a message from EvakWar San Rafael Group Chat";
+                // Admin-only Barangay Messages notification
+                String notifTitle = "You have a message from Admin";
+                String notifBody = text.trim();
 
                 NotificationCompat.Builder nb = new NotificationCompat.Builder(context, CHAT_CHANNEL_ID)
                         .setSmallIcon(android.R.drawable.stat_notify_chat)

@@ -4,7 +4,7 @@
    Safe, non-invasive caching strategy with strict safety rules for emergency data.
    ========================================================================== */
 
-const CACHE_NAME = 'Evacwar-static-v158';
+const CACHE_NAME = 'Evacwar-static-v159';
 
 // 1x1 transparent PNG buffer for graceful offline tile fallback without 408 console errors
 const EMPTY_TILE_PNG = new Uint8Array([
@@ -137,6 +137,29 @@ self.addEventListener('activate', (event) => {
       for (const name of cacheNames) {
         if (name !== CACHE_NAME && name.startsWith('Evacwar-')) {
           try {
+            // Preserve cached HTML pages across SW upgrades so offline refresh NEVER shows Chrome dinosaur!
+            const oldCache = await caches.open(name);
+            const oldKeys = await oldCache.keys();
+            for (const req of oldKeys) {
+              try {
+                const u = new URL(req.url);
+                if (
+                  u.pathname === '/' ||
+                  u.pathname.startsWith('/admin') ||
+                  u.pathname.startsWith('/resident') ||
+                  u.pathname.startsWith('/rescuer') ||
+                  u.pathname.startsWith('/staff')
+                ) {
+                  const existing = await currentCache.match(req);
+                  if (!existing) {
+                    const oldRes = await oldCache.match(req);
+                    if (oldRes && oldRes.ok) {
+                      await currentCache.put(req, oldRes.clone());
+                    }
+                  }
+                }
+              } catch (_) {}
+            }
             await caches.delete(name);
           } catch (_) {}
         }

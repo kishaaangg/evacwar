@@ -664,7 +664,7 @@
       mergeAndRenderMessages(null, (renderedMsgIds.size === 0));
     }
 
-    function handleSendMessage(rawText, existingMsgId = null) {
+    async function handleSendMessage(rawText, existingMsgId = null) {
       const isAdminRole = Boolean(SERVER_ROLE === 'Admin');
       if (!isAdminRole) return false;
       const cleanText = String(rawText || '').trim();
@@ -672,13 +672,26 @@
 
       resolveActiveIdentity();
       const lora = window.evakwarLoraClient;
-      const isNativeBle = Boolean(typeof window !== 'undefined' && window.AndroidBleBridge && typeof window.AndroidBleBridge.isConnected === 'function' && window.AndroidBleBridge.isConnected());
-      const isLoraConnected = isNativeBle || Boolean(lora && lora.connected && (lora.transport === 'BLE' || lora.transport === 'USB_SERIAL' || lora.transport === 'ESP_WIFI'));
+      let isNativeBle = Boolean(typeof window !== 'undefined' && window.AndroidBleBridge && typeof window.AndroidBleBridge.isConnected === 'function' && window.AndroidBleBridge.isConnected());
+      let isLoraConnected = isNativeBle || Boolean(lora && lora.connected && (lora.transport === 'BLE' || lora.transport === 'USB_SERIAL' || lora.transport === 'ESP_WIFI'));
+
+      // If Admin laptop has Wi-Fi OFF (or COM3 wasn't reopened on this page yet), auto-reconnect USB Serial first!
+      if (!isLoraConnected && lora && typeof navigator !== 'undefined' && navigator.serial) {
+        try {
+          if (typeof lora.autoReconnectUsbSerial === 'function') {
+            await lora.autoReconnectUsbSerial();
+          } else if (typeof lora.connectUsbSerial === 'function' && !navigator.onLine) {
+            await lora.connectUsbSerial();
+          }
+          isLoraConnected = Boolean(lora.connected && (lora.transport === 'BLE' || lora.transport === 'USB_SERIAL' || lora.transport === 'ESP_WIFI'));
+        } catch (_) {}
+      }
+
       const canSendAny = isLoraConnected || navigator.onLine;
 
       if (!canSendAny) {
         if (typeof window.EvacWarToast === 'function') {
-          window.EvacWarToast('Connect to Wi-Fi or USB LoRa Gateway to send messages.', 'warning');
+          window.EvacWarToast('Connect USB LoRa Gateway (COM3) or Wi-Fi to send messages.', 'warning');
         }
         return false;
       }
@@ -699,7 +712,8 @@
         sent_at: nowIso,
         created_at: nowIso,
         transport: isLoraConnected ? 'LORA_433MHZ' : 'WIFI',
-        status: 'sent'
+        status: isLoraConnected ? 'pending' : 'sent',
+        syncedToDb: false
       };
 
       // Instant optimistic rendering
@@ -713,7 +727,7 @@
 
       const tasks = [];
 
-      // A. 433.875 MHz RF LoRa Transmission (reaches offline LoRa residents & rescuers)
+      // A. 433.875 MHz RF LoRa Transmission (works 100% offline LoRa-to-LoRa!)
       if (isLoraConnected && lora && typeof lora.sendChatMessage === 'function') {
         tasks.push(
           lora.sendChatMessage({
@@ -721,8 +735,10 @@
             senderRole: 'Admin',
             senderName: currentName || 'Barangay Admin',
             text: cleanText
-          }).then(() => {
-            newMsg.status = 'delivered';
+          }).then((res) => {
+            if (res && res.ok !== false) {
+              newMsg.status = 'delivered';
+            }
           }).catch(rfErr => {
             console.warn('[BarangayMsg] LoRa TX note:', rfErr && rfErr.message);
           })
@@ -747,14 +763,19 @@
               viaLoRa: isLoraConnected,
               isOfflineLora: false
             })
-          }).then(() => {
-            newMsg.status = 'delivered';
-            newMsg.syncedToDb = true;
+          }).then((r) => {
+            if (r && r.ok) {
+              newMsg.status = 'delivered';
+              newMsg.syncedToDb = true;
+            }
           }).catch(() => {})
         );
       }
 
       Promise.allSettled(tasks).then(() => {
+        if (newMsg.status === 'pending' && isLoraConnected) {
+          newMsg.status = 'sent';
+        }
         const el = document.getElementById(`chat_msg_${msgId}`);
         if (el) updateMessageStatusInDom(el, newMsg);
         // Re-read latest localStorage so concurrent sent/received messages are NEVER wiped out!
@@ -767,6 +788,41 @@
       return true;
     }
 
+    // When Admin laptop reconnects to Wi-Fi, automatically archive any offline LoRa-only messages to server
+    window.addEventListener('online', function () {
+      if (SERVER_ROLE !== 'Admin') return;
+      const unsynced = getLocalCachedMessages().filter(m => m && isAdminMessage(m) && m.syncedToDb === false);
+      if (unsynced.length === 0) return;
+      const hallBase = getHallServerUrl();
+      const primaryUrl = (hallBase && !hallBase.includes('localhost') && window.location.origin !== hallBase)
+        ? `${hallBase}/api/lora/chat`
+        : '/api/lora/chat';
+      unsynced.forEach(m => {
+        fetch(primaryUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            msgId: m.msgId || m.id,
+            senderRole: 'Admin',
+            senderName: m.senderName || currentName || 'Barangay Admin',
+            text: m.text || m.message,
+            timestamp: m.timestamp,
+            viaLoRa: true,
+            archiveOnly: true
+          })
+        }).then(r => {
+          if (r && r.ok) {
+            const list = getLocalCachedMessages();
+            const i = list.findIndex(x => getMessageUniqueKey(x) === getMessageUniqueKey(m));
+            if (i >= 0) {
+              list[i].syncedToDb = true;
+              saveLocalCachedMessages(list);
+            }
+          }
+        }).catch(() => {});
+      });
+    });
+
     function retryMessage(msg) {
       if (!msg) return;
       msg.status = 'pending';
@@ -774,13 +830,19 @@
       handleSendMessage(msg.text, msg.msgId || msg.id);
     }
 
-    function submitCurrentMessage() {
-      if (!chatInputEl) return;
+    let _isSubmittingChat = false;
+    async function submitCurrentMessage() {
+      if (_isSubmittingChat || !chatInputEl) return;
       const val = chatInputEl.value;
       if (!val || !val.trim()) return;
-      const sent = handleSendMessage(val);
-      if (sent) {
-        chatInputEl.value = '';
+      _isSubmittingChat = true;
+      try {
+        const sent = await handleSendMessage(val);
+        if (sent) {
+          chatInputEl.value = '';
+        }
+      } finally {
+        _isSubmittingChat = false;
       }
     }
 
