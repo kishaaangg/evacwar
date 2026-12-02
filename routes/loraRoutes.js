@@ -57,14 +57,19 @@ const outboundLoRaQueue = [];
 const MAX_QUEUE_SIZE = 100;
 let latestBroadcastAlert = null;
 
-// Persistent 433.875 MHz LoRa Group Chat Store
+// Persistent Admin-Only Barangay Messages Store (Wi-Fi + 433.875 MHz LoRa)
 const CHAT_HISTORY_FILE = path.join(__dirname, '..', 'data', 'lora_chat_history.json');
+function isAdminChatRole(role) {
+  return String(role || '').toLowerCase().includes('admin');
+}
 let loraChatHistory = [];
 try {
   if (fs.existsSync(CHAT_HISTORY_FILE)) {
     const rawChat = fs.readFileSync(CHAT_HISTORY_FILE, 'utf8');
     const parsedChat = JSON.parse(rawChat || '[]');
-    if (Array.isArray(parsedChat)) loraChatHistory = parsedChat;
+    if (Array.isArray(parsedChat)) {
+      loraChatHistory = parsedChat.filter(m => m && isAdminChatRole(m.senderRole));
+    }
   }
 } catch (_) {}
 
@@ -97,6 +102,7 @@ async function ensureLoraChatTableAndLoad() {
     if (Array.isArray(rows) && rows.length > 0) {
       const existingIds = new Set(loraChatHistory.map(m => String(m.msgId || m.id)));
       rows.forEach((r, idx) => {
+        if (!isAdminChatRole(r.sender_role)) return;
         const mid = String(r.msg_id);
         if (existingIds.has(mid)) return;
         const ts = Number(r.timestamp_ms) || Date.now();
@@ -174,6 +180,8 @@ saveChatHistoryToDisk();
 
 function appendChatMessage(chatObj) {
   if (!chatObj || !chatObj.text) return null;
+  const role = String(chatObj.senderRole || '').trim();
+  if (!isAdminChatRole(role)) return null;
   const msgId = String(chatObj.msgId || chatObj.id || Date.now());
   const existing = loraChatHistory.find(m => String(m.msgId || m.id) === msgId);
   if (existing) {
@@ -184,8 +192,7 @@ function appendChatMessage(chatObj) {
     return existing;
   }
 
-  const role = String(chatObj.senderRole || 'Resident').trim();
-  const name = String(chatObj.senderName || 'Community Member').trim();
+  const name = String(chatObj.senderName || 'Barangay Admin').trim();
   const nodeId = String(chatObj.nodeId || '!f4e213d4').trim();
   const rawTs = chatObj.timestamp ? Number(chatObj.timestamp) : Date.now();
   const ts = (rawTs < 10000000000) ? (rawTs * 1000) : rawTs;
@@ -1566,29 +1573,51 @@ router.post('/rx', handleInboundLoRaPacket);
 router.get('/chat', (_req, res) => {
   res.json({
     success: true,
-    messages: loraChatHistory.slice(-120)
+    messages: loraChatHistory.filter(m => m && isAdminChatRole(m.senderRole)).slice(-120)
   });
 });
 
 router.get('/chat/latest', (_req, res) => {
-  const last = loraChatHistory.length > 0 ? loraChatHistory[loraChatHistory.length - 1] : null;
+  const adminMsgs = loraChatHistory.filter(m => m && isAdminChatRole(m.senderRole));
+  const last = adminMsgs.length > 0 ? adminMsgs[adminMsgs.length - 1] : null;
   res.json({
     success: true,
     latest: last
   });
 });
 
+router.post('/chat/reset', async (req, res) => {
+  try {
+    loraChatHistory = [];
+    chatSeqCounter = 1;
+    saveChatHistoryToDisk();
+    if (db && typeof db.execute === 'function') {
+      await db.execute('DELETE FROM lora_chat_messages').catch(() => {});
+    }
+    const activeIo = req.io || ioInstance;
+    if (activeIo) {
+      activeIo.emit('lora:chat:reset', { at: Date.now() });
+    }
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 router.post('/chat', (req, res) => {
   try {
     const { msgId, senderRole, senderName, nodeId, text, message, viaLoRa, isOfflineLora, archiveOnly, timestamp } = req.body || {};
+    const role = String(senderRole || '').replace(/\|/g, '/').trim().slice(0, 14);
+    if (!isAdminChatRole(role)) {
+      return res.status(403).json({ success: false, message: 'Only Admin can post Barangay Messages.' });
+    }
     const cleanText = String(text || message || '').replace(/\|/g, '/').replace(/\r?\n/g, ' ').trim().slice(0, 120);
     if (!cleanText) {
       return res.status(400).json({ success: false, message: 'Message text is required.' });
     }
 
     const id = String(msgId || (String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 90 + 10)))).trim();
-    const role = String(senderRole || 'Resident').replace(/\|/g, '/').trim().slice(0, 14);
-    const name = String(senderName || 'Community Member').replace(/\|/g, '/').trim().slice(0, 28);
+    const name = String(senderName || 'Barangay Admin').replace(/\|/g, '/').trim().slice(0, 28);
     const resolvedNode = (nodeId && String(nodeId).startsWith('!'))
       ? String(nodeId).trim()
       : (role.toLowerCase().includes('admin') ? (gatewayStatus.nodeId || '!d88b1a58') : (nodeId || null));

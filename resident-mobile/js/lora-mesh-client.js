@@ -479,6 +479,15 @@
       };
     }
 
+    if (type === 'MSYNC') {
+      const sinceTsSec = Math.max(0, parseInt(parts[2] || '0', 10) || 0);
+      return {
+        type: 'MSYNC',
+        raw: trimmed,
+        sinceTsSec
+      };
+    }
+
     if (type === 'WTH' || type === 'WTH_ALT') {
       const isAlert = type === 'WTH_ALT';
       const alertId = isAlert ? (parts[2] || String(Date.now())).trim() : null;
@@ -948,6 +957,20 @@
         ...extra
       });
 
+      // Automatically request missed Admin Barangay Messages over LoRa when a non-Admin phone connects
+      if (this.connected) {
+        try {
+          const userRole = String((window.Evacwar_USER && window.Evacwar_USER.role) || '').toLowerCase();
+          if (userRole && userRole !== 'admin') {
+            setTimeout(() => {
+              if (this.connected && typeof this.requestMessageHistorySync === 'function') {
+                this.requestMessageHistorySync();
+              }
+            }, 2400);
+          }
+        } catch (_) {}
+      }
+
       // Synchronize pairing status with server when online
       if (navigator.onLine) {
         try {
@@ -1194,11 +1217,20 @@
         if (ackId) {
           this.confirmChatAck(ackId);
         }
+      } else if (parsed.type === 'MSYNC') {
+        const userRole = String((window.Evacwar_USER && window.Evacwar_USER.role) || '').toLowerCase();
+        if (userRole === 'admin' && typeof this._handleAdminMessageSyncRequest === 'function') {
+          this._handleAdminMessageSyncRequest(parsed.sinceTsSec || 0);
+        }
       } else if (parsed.type === 'MSG') {
         const msgId = String(parsed.msgId || parsed.id || '').trim();
         const msgText = String(parsed.text || parsed.message || '').trim();
         if (!msgText) {
           // Never poison _processedChatIds with an incomplete/empty fragment
+          return;
+        }
+        // Admin-only Barangay Messages: ignore any legacy/non-Admin chat packets
+        if (!String(parsed.senderRole || '').toLowerCase().includes('admin')) {
           return;
         }
         this._selfSentChatIds = this._selfSentChatIds || new Set();
@@ -1225,12 +1257,15 @@
         };
 
         try {
-          let stored = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]');
+          localStorage.removeItem('evw_lora_chat_messages');
+          localStorage.removeItem('evakwar_lora_chat_history_v1');
+          let stored = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]');
           if (!Array.isArray(stored)) stored = [];
           if (!stored.some(m => String(m.msgId || m.id) === msgId)) {
             stored.push(chatObj);
+            stored.sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0));
             if (stored.length > 150) stored = stored.slice(-150);
-            localStorage.setItem('evw_lora_chat_messages', JSON.stringify(stored));
+            localStorage.setItem('evw_admin_messages_v2', JSON.stringify(stored));
           }
         } catch (_) {}
 
@@ -3131,12 +3166,14 @@
       }
 
       try {
-        let stored = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]');
+        localStorage.removeItem('evw_lora_chat_messages');
+        localStorage.removeItem('evakwar_lora_chat_history_v1');
+        let stored = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]');
         if (!Array.isArray(stored)) stored = [];
         if (!stored.some(m => String(m.msgId || m.id) === id)) {
           stored.push(chatObj);
           if (stored.length > 150) stored = stored.slice(-150);
-          localStorage.setItem('evw_lora_chat_messages', JSON.stringify(stored));
+          localStorage.setItem('evw_admin_messages_v2', JSON.stringify(stored));
         }
       } catch (_) {}
 
@@ -3144,6 +3181,102 @@
         ...txRes,
         chatMessage: chatObj
       };
+    }
+
+    /**
+     * Offline LoRa History Sync (Resident/Rescuer/Staff -> Admin Gateway):
+     * Sends a compact `EVW|MSYNC|<lastTsSec>` request so Admin's LoRa Gateway
+     * replays missed Barangay Messages over 433.875 MHz RF.
+     */
+    async requestMessageHistorySync(force = false) {
+      if (!this.connected) return false;
+      const now = Date.now();
+      if (!force && this._lastMsyncSentAt && (now - this._lastMsyncSentAt) < 18000) {
+        return false;
+      }
+      this._lastMsyncSentAt = now;
+
+      let latestSec = 0;
+      try {
+        const stored = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]');
+        if (Array.isArray(stored)) {
+          stored.forEach((m) => {
+            const ts = Number(m && m.timestamp) || 0;
+            const sec = ts > 10000000000 ? Math.floor(ts / 1000) : Math.floor(ts);
+            if (sec > latestSec) latestSec = sec;
+          });
+        }
+      } catch (_) {}
+
+      const rawPacket = `EVW|MSYNC|${latestSec}`;
+      try {
+        await this._enqueuePacedChatTx(rawPacket, { loraOnly: true, type: 'MSYNC' });
+        console.log('[LoRaMeshClient] Sent offline history sync request:', rawPacket);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    /**
+     * Admin Gateway Handler for `EVW|MSYNC|<sinceTsSec>`:
+     * Pulls recent Admin messages from Wi-Fi server (or local cache) and replays
+     * them sequentially over 433.875 MHz LoRa so offline residents receive history!
+     */
+    async _handleAdminMessageSyncRequest(sinceTsSec = 0) {
+      if (!this.connected) return;
+      const now = Date.now();
+      if (this._lastAdminSyncReplayAt && (now - this._lastAdminSyncReplayAt) < 10000) {
+        return;
+      }
+      this._lastAdminSyncReplayAt = now;
+
+      let msgs = [];
+      try {
+        if (navigator.onLine) {
+          const resp = await fetch('/api/lora/chat', { cache: 'no-store' });
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data && Array.isArray(data.messages)) msgs = data.messages;
+          }
+        }
+      } catch (_) {}
+
+      if (msgs.length === 0) {
+        try {
+          const cached = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]');
+          if (Array.isArray(cached)) msgs = cached;
+        } catch (_) {}
+      }
+
+      const adminMsgs = msgs
+        .filter(m => m && String(m.senderRole || '').toLowerCase().includes('admin') && String(m.text || m.message || '').trim())
+        .sort((a, b) => (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0))
+        .filter(m => {
+          const ts = Number(m.timestamp) || 0;
+          const sec = ts > 10000000000 ? Math.floor(ts / 1000) : Math.floor(ts);
+          return !sinceTsSec || sec > sinceTsSec;
+        })
+        .slice(-15);
+
+      if (adminMsgs.length === 0) return;
+      console.log(`[LoRaMeshClient Admin Sync] Replaying ${adminMsgs.length} Admin message(s) over 433.875 MHz LoRa...`);
+
+      for (const m of adminMsgs) {
+        const id = String(m.msgId || m.id || Date.now()).trim();
+        const name = String(m.senderName || 'Barangay Admin').replace(/\|/g, '/').trim().slice(0, 24);
+        const text = String(m.text || m.message || '').replace(/\|/g, '/').replace(/\r?\n/g, ' ').trim().slice(0, 120);
+        const rawTs = Number(m.timestamp) || Date.now();
+        const tsSec = rawTs > 10000000000 ? Math.floor(rawTs / 1000) : Math.floor(rawTs);
+        const rawPacket = `EVW|MSG|${id}|Admin|${name}||${tsSec}|${text}`;
+        this._selfSentChatIds = this._selfSentChatIds || new Set();
+        this._selfSentChatIds.add(id);
+        this._processedChatIds = this._processedChatIds || new Set();
+        this._processedChatIds.add(id);
+        try {
+          await this._enqueuePacedChatTx(rawPacket, { loraOnly: true, msgId: id, senderRole: 'Admin', senderName: name, text });
+        } catch (_) {}
+      }
     }
   }
 

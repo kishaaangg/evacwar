@@ -6082,7 +6082,7 @@
                                             <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm tracking-tight leading-tight truncate" id="weatherDay">
                                               Wednesday
                                             </h3>
-                                            <span class="text-[10px] font-semibold text-blue-700/80" id="weatherTime">10:32 pm</span>
+                                            <span class="text-[10px] font-semibold text-blue-700/80" id="weatherTime">10:59 pm</span>
                                           </div>
                                           <div class="text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate" id="dashWeatherLocLabel">
                                             San Rafael, Baao
@@ -6166,7 +6166,7 @@
 
                                       <!-- Hidden Telemetry Hooks -->
                                       <span id="weatherTempPill" class="hidden">24°C</span>
-                                      <span id="weatherUpdated" class="hidden">10:32 PM</span>
+                                      <span id="weatherUpdated" class="hidden">10:59 PM</span>
                                       <i id="weatherIcon" class="hidden"></i>
                                     </div>
 
@@ -6212,7 +6212,7 @@
                                             const txt = String(m.text || m.message || '').trim();
                                             if (txt) el.textContent = txt;
                                           }
-                                          try { const l = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]'); if (l.length) syncRescuerMsg(l[l.length - 1]); } catch (_) {}
+                                          try { const l = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]'); if (l.length) syncRescuerMsg(l[l.length - 1]); } catch (_) {}
                                           window.addEventListener('evakwar:lora-chat', (e) => { if (e && e.detail) syncRescuerMsg(e.detail); });
                                         })();
                                       </script>

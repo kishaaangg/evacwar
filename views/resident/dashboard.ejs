@@ -296,7 +296,7 @@
                       if (txt) el.textContent = txt;
                     }
                     try {
-                      const list = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]');
+                      const list = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]');
                       if (Array.isArray(list) && list.length > 0) syncDashAdminMsg(list[list.length - 1]);
                     } catch (_) {}
                     if (navigator.onLine) {

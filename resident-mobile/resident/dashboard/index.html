@@ -6149,7 +6149,7 @@
                       if (txt) el.textContent = txt;
                     }
                     try {
-                      const list = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]');
+                      const list = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]');
                       if (Array.isArray(list) && list.length > 0) syncDashAdminMsg(list[list.length - 1]);
                     } catch (_) {}
                     if (navigator.onLine) {
@@ -6205,7 +6205,7 @@
                         </span>
                         <span class="text-slate-300 shrink-0">•</span>
                         <span id="weatherLastUpdatedText" class="text-slate-400 shrink-0 truncate">
-                          Updated 10:32 PM
+                          Updated 10:59 PM
                         </span>
                       </div>
                     </div>
@@ -6259,7 +6259,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wind
                         Speed</div>
                       <div id="dashWind" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        12.2
+                        11.6
                           <span class="text-[9px] sm:text-[10px] font-normal text-slate-500">km/h</span>
                       </div>
                       <div id="dashGusts" class="hidden"></div>
@@ -6293,7 +6293,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pressure
                       </div>
                       <div id="dashPressure" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        1005.2
+                        1005.1
                           <span class="text-[9px] sm:text-[10px] font-normal text-slate-500">hPa</span>
                       </div>
                     </div>

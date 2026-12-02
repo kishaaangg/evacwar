@@ -706,7 +706,7 @@
                                             const txt = String(m.text || m.message || '').trim();
                                             if (txt) el.textContent = txt;
                                           }
-                                          try { const l = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]'); if (l.length) syncRescuerMsg(l[l.length - 1]); } catch (_) {}
+                                          try { const l = JSON.parse(localStorage.getItem('evw_admin_messages_v2') || '[]'); if (l.length) syncRescuerMsg(l[l.length - 1]); } catch (_) {}
                                           window.addEventListener('evakwar:lora-chat', (e) => { if (e && e.detail) syncRescuerMsg(e.detail); });
                                         })();
                                       </script>
