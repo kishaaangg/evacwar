@@ -6224,9 +6224,16 @@
       const ms = getNormalizedTimestampMs(msg);
       const d = new Date(ms);
       if (!isNaN(d.getTime())) {
-        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const yy = String(d.getFullYear()).slice(-2);
+        let hrs = d.getHours();
+        const ampm = hrs >= 12 ? 'pm' : 'am';
+        hrs = hrs % 12 || 12;
+        const mins = String(d.getMinutes()).padStart(2, '0');
+        return `${mm}/${dd}/${yy} ${hrs}:${mins} ${ampm}`;
       }
-      return 'Just now';
+      return '';
     }
 
     function escapeHtml(str) {
@@ -6311,7 +6318,6 @@
           <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-bold border ${pillClass} truncate shadow-2xs">
             <span>${escapeHtml(badgeText)}</span>
           </span>
-          <span class="text-[10px] sm:text-[11px] text-slate-400 font-medium shrink-0">${escapeHtml(timeStr)}</span>
         </div>
         <div class="max-w-[90%] sm:max-w-[80%] rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 text-[14.5px] sm:text-[15.5px] leading-relaxed shadow-xs ${
           isMine
@@ -6323,6 +6329,7 @@
             ${statusHtml}
           </div>
         </div>
+        <div class="mt-1 px-1 text-[10px] text-slate-400/80 font-normal select-none">${escapeHtml(timeStr)}</div>
       `;
 
       if (isMine && msg.status === 'failed') {
