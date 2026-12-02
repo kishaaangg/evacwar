@@ -768,14 +768,52 @@
       [123.3505072, 13.5206086]
     ];
 
-    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.22) {
+    // Dynamically load Admin-drawn Barangay Boundary (---) polygon for exact geofencing (works online & offline)
+    (function syncDrawnBoundaryForGeofence() {
+      try {
+        const cached = JSON.parse(localStorage.getItem('evw_drawn_boundary_ring') || 'null');
+        if (Array.isArray(cached) && cached.length >= 3) {
+          window.__evwDrawnBoundaryRing = cached;
+        }
+      } catch (_) {}
+      const extractBoundaryRing = (fc) => {
+        const features = (fc && Array.isArray(fc.features)) ? fc.features : [];
+        const b = features.find(f => {
+          if (!f || !f.geometry || f.geometry.type !== 'Polygon' || !Array.isArray(f.geometry.coordinates) || !Array.isArray(f.geometry.coordinates[0])) return false;
+          const p = f.properties || {};
+          const t = String(p.type || p.boundaryType || p.category || '').toLowerCase();
+          const n = String(p.name || p.label || '').toLowerCase();
+          return t === 'boundary' || t === 'barangay_boundary' || n.includes('boundary') || n.includes('border') || n.includes('perimeter');
+        });
+        return (b && b.geometry.coordinates[0].length >= 3) ? b.geometry.coordinates[0] : null;
+      };
+      window.setEvwDrawnBoundaryFromGeoJson = (fc) => {
+        const ring = extractBoundaryRing(fc);
+        if (ring) {
+          window.__evwDrawnBoundaryRing = ring;
+          try { localStorage.setItem('evw_drawn_boundary_ring', JSON.stringify(ring)); } catch (_) {}
+        }
+      };
+      if (navigator.onLine) {
+        const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+          ? ''
+          : (localStorage.getItem('evw_server_url') || 'https://evacwar.onrender.com').replace(/\/$/, '');
+        fetch(`${apiBase}/api/gis/features`, { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(fc => { if (fc) window.setEvwDrawnBoundaryFromGeoJson(fc); })
+          .catch(() => {});
+      }
+    })();
+
+    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.02) {
       const nLat = Number(lat);
       const nLng = Number(lng);
       if (!isFinite(nLat) || !isFinite(nLng) || (nLat === 0 && nLng === 0)) return false;
-      if (nLat < 13.4960 || nLat > 13.5235 || nLng < 123.3330 || nLng > 123.3645) return false;
 
       let inside = false;
-      const ring = window.SAN_RAFAEL_BOUNDARY_RING;
+      const ring = (Array.isArray(window.__evwDrawnBoundaryRing) && window.__evwDrawnBoundaryRing.length >= 3)
+        ? window.__evwDrawnBoundaryRing
+        : window.SAN_RAFAEL_BOUNDARY_RING;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const xi = ring[i][0], yi = ring[i][1];
         const xj = ring[j][0], yj = ring[j][1];
@@ -883,7 +921,7 @@
       let statusDisplayLabel = status;
       if (status === 'ACKNOWLEDGED') {
         statusBadgeClass = 'bg-emerald-600 text-white';
-        statusDisplayLabel = 'AUTO-ASSIGNED';
+        statusDisplayLabel = 'ASSIGNED';
       } else if (status === 'RESPONDING') {
         statusBadgeClass = 'bg-indigo-600 text-white';
         statusDisplayLabel = 'EN ROUTE';
@@ -2455,7 +2493,8 @@
       const renderNavHud = (remMeters, arrived) => {
         if (!hud) return;
         const kmStr = formatRemKm(remMeters);
-        const mins = Math.max(1, Math.round(remMeters / 75));
+        const vehMins = Math.max(1, Math.round(((Math.max(0, remMeters) / 1000) / 25) * 60));
+        const walkMins = Math.max(1, Math.round(Math.max(0, remMeters) / 75));
         const isRescuerMapPage = (window.location.pathname || '').includes('/rescuer/map');
         const navSos = window._evwNavSosContext && window._evwNavSosContext.sosId ? window._evwNavSosContext : null;
         let actionBtnHtml = window._evakwarNavStarted
@@ -2490,9 +2529,9 @@
                   <span>${arrived ? (isRescuerMapPage ? 'Arrived at SOS Location' : 'Arrived at Evacuation Site') : 'Navigating to'}</span>
                 </div>
                 <div class="text-xs sm:text-sm font-black text-white truncate leading-tight">${cleanDestTitle}</div>
-                <div class="flex items-center gap-2 mt-0.5 text-[11px] font-extrabold">
-                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr + ' remaining'}</span>
-                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="text-slate-300">~${mins} min</span>`}
+                <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px] font-extrabold">
+                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr}</span>
+                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-sky-300" title="Vehicle ETA"><i class="ph ph-car text-xs"></i> ~${vehMins}m</span><span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-amber-300" title="On-Foot ETA"><i class="ph ph-person-simple-walk text-xs"></i> ~${walkMins}m</span>`}
                 </div>
               </div>
             </div>
@@ -5967,7 +6006,7 @@
                         <i class="ph ph-navigation-arrow text-base"></i>
                       </div>
                       <div class="min-w-0">
-                        <div class="text-[10px] font-extrabold uppercase text-slate-500">Assigned Rescuer (Auto-Matched)</div>
+                        <div class="text-[10px] font-extrabold uppercase text-slate-500">Assigned Rescuer</div>
                         <div id="rescuerEtaResponderName" class="text-xs sm:text-sm font-black text-slate-900 truncate">Barangay Rescue Team</div>
                       </div>
                     </div>
@@ -6476,7 +6515,7 @@
               function setManualPinLocation(lat, lng) {
                 if (!isValidCoordinate(lat, lng)) return;
                 if (typeof window.isInsideBarangaySanRafael === 'function' && !window.isInsideBarangaySanRafael(lat, lng)) {
-                  const brgyMsg = '🚫 Outside Barangay San Rafael Boundary! SOS & Rescue option is available ONLY within Barangay San Rafael.';
+                  const brgyMsg = "You're outside the barangay border.";
                   if (typeof window.EvacWarToast === 'function') {
                     window.EvacWarToast(brgyMsg);
                   } else {
@@ -7093,7 +7132,7 @@
                     ? `<img src="${photoUrl}" alt="${responderName}" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');"><span class="hidden font-black text-blue-800 text-xs">${initials}</span>`
                     : `<span class="font-black text-blue-800 text-xs">${initials}</span>`;
                 }
-                if (badgeEl) badgeEl.textContent = st === 'ACTIVE' ? 'AUTO-ASSIGNED' : (st === 'ACKNOWLEDGED' ? 'ASSIGNED' : st);
+                if (badgeEl) badgeEl.textContent = st === 'ACTIVE' ? 'ASSIGNED' : (st === 'ACKNOWLEDGED' ? 'ASSIGNED' : st);
                 if (distEl) distEl.textContent = distLabel;
                 if (vehEl) vehEl.textContent = arrivedAtSos ? 'Arrived' : `~${vehicleEtaMins} min`;
                 if (walkEl) walkEl.textContent = arrivedAtSos ? 'Arrived' : `~${walkEtaMins} min`;
@@ -7296,7 +7335,7 @@
                 }
 
                 if (typeof window.isInsideBarangaySanRafael === 'function' && !window.isInsideBarangaySanRafael(lat, lng)) {
-                  const outsideMsg = '🚫 Outside Barangay San Rafael Jurisdiction: SOS & Rescue option is available ONLY within Barangay San Rafael boundary.';
+                  const outsideMsg = "You're outside the barangay border.";
                   if (typeof window.EvacWarToast === 'function') {
                     window.EvacWarToast(outsideMsg);
                   }
@@ -7654,7 +7693,7 @@
                         rescuer_lng: data.rescuer_lng
                       });
                     }
-                    if (sosCardHeading) sosCardHeading.textContent = `🚨 SOS ${status === 'ACKNOWLEDGED' ? 'AUTO-ASSIGNED' : status} (${responder})`;
+                    if (sosCardHeading) sosCardHeading.textContent = `SOS ${status === 'ACKNOWLEDGED' ? 'ASSIGNED' : status} (${responder})`;
                     if (sosCardSubtext) sosCardSubtext.textContent = `${responder} is assigned to your SOS (${status}). Help is on the way!`;
                     updateRescuerEtaDisplay({
                       status: status,

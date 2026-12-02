@@ -2807,12 +2807,8 @@
             const slot = card.querySelector('.sos-stop-badge-slot');
             if (slot) {
               const distStr = st.legDistKm * 1000 < 1000 ? `${Math.round(st.legDistKm * 1000)} m` : `${st.legDistKm.toFixed(2)} km`;
-              const pathLabel = idx === 0
-                ? (st.isMine ? 'Nearest • Auto-Assigned' : 'Nearest to You')
-                : (st.isMine ? 'Auto-Assigned Along Path' : `+${distStr} Along Path`);
               slot.innerHTML = `
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white/90 text-slate-700 border border-slate-200">${distStr} • ~${st.etaMins} min</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${st.isMine ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}">${pathLabel}</span>
               `;
             }
             feedList.appendChild(card);

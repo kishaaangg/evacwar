@@ -768,14 +768,52 @@
       [123.3505072, 13.5206086]
     ];
 
-    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.22) {
+    // Dynamically load Admin-drawn Barangay Boundary (---) polygon for exact geofencing (works online & offline)
+    (function syncDrawnBoundaryForGeofence() {
+      try {
+        const cached = JSON.parse(localStorage.getItem('evw_drawn_boundary_ring') || 'null');
+        if (Array.isArray(cached) && cached.length >= 3) {
+          window.__evwDrawnBoundaryRing = cached;
+        }
+      } catch (_) {}
+      const extractBoundaryRing = (fc) => {
+        const features = (fc && Array.isArray(fc.features)) ? fc.features : [];
+        const b = features.find(f => {
+          if (!f || !f.geometry || f.geometry.type !== 'Polygon' || !Array.isArray(f.geometry.coordinates) || !Array.isArray(f.geometry.coordinates[0])) return false;
+          const p = f.properties || {};
+          const t = String(p.type || p.boundaryType || p.category || '').toLowerCase();
+          const n = String(p.name || p.label || '').toLowerCase();
+          return t === 'boundary' || t === 'barangay_boundary' || n.includes('boundary') || n.includes('border') || n.includes('perimeter');
+        });
+        return (b && b.geometry.coordinates[0].length >= 3) ? b.geometry.coordinates[0] : null;
+      };
+      window.setEvwDrawnBoundaryFromGeoJson = (fc) => {
+        const ring = extractBoundaryRing(fc);
+        if (ring) {
+          window.__evwDrawnBoundaryRing = ring;
+          try { localStorage.setItem('evw_drawn_boundary_ring', JSON.stringify(ring)); } catch (_) {}
+        }
+      };
+      if (navigator.onLine) {
+        const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+          ? ''
+          : (localStorage.getItem('evw_server_url') || 'https://evacwar.onrender.com').replace(/\/$/, '');
+        fetch(`${apiBase}/api/gis/features`, { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(fc => { if (fc) window.setEvwDrawnBoundaryFromGeoJson(fc); })
+          .catch(() => {});
+      }
+    })();
+
+    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.02) {
       const nLat = Number(lat);
       const nLng = Number(lng);
       if (!isFinite(nLat) || !isFinite(nLng) || (nLat === 0 && nLng === 0)) return false;
-      if (nLat < 13.4960 || nLat > 13.5235 || nLng < 123.3330 || nLng > 123.3645) return false;
 
       let inside = false;
-      const ring = window.SAN_RAFAEL_BOUNDARY_RING;
+      const ring = (Array.isArray(window.__evwDrawnBoundaryRing) && window.__evwDrawnBoundaryRing.length >= 3)
+        ? window.__evwDrawnBoundaryRing
+        : window.SAN_RAFAEL_BOUNDARY_RING;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const xi = ring[i][0], yi = ring[i][1];
         const xj = ring[j][0], yj = ring[j][1];
@@ -883,7 +921,7 @@
       let statusDisplayLabel = status;
       if (status === 'ACKNOWLEDGED') {
         statusBadgeClass = 'bg-emerald-600 text-white';
-        statusDisplayLabel = 'AUTO-ASSIGNED';
+        statusDisplayLabel = 'ASSIGNED';
       } else if (status === 'RESPONDING') {
         statusBadgeClass = 'bg-indigo-600 text-white';
         statusDisplayLabel = 'EN ROUTE';
@@ -2455,7 +2493,8 @@
       const renderNavHud = (remMeters, arrived) => {
         if (!hud) return;
         const kmStr = formatRemKm(remMeters);
-        const mins = Math.max(1, Math.round(remMeters / 75));
+        const vehMins = Math.max(1, Math.round(((Math.max(0, remMeters) / 1000) / 25) * 60));
+        const walkMins = Math.max(1, Math.round(Math.max(0, remMeters) / 75));
         const isRescuerMapPage = (window.location.pathname || '').includes('/rescuer/map');
         const navSos = window._evwNavSosContext && window._evwNavSosContext.sosId ? window._evwNavSosContext : null;
         let actionBtnHtml = window._evakwarNavStarted
@@ -2490,9 +2529,9 @@
                   <span>${arrived ? (isRescuerMapPage ? 'Arrived at SOS Location' : 'Arrived at Evacuation Site') : 'Navigating to'}</span>
                 </div>
                 <div class="text-xs sm:text-sm font-black text-white truncate leading-tight">${cleanDestTitle}</div>
-                <div class="flex items-center gap-2 mt-0.5 text-[11px] font-extrabold">
-                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr + ' remaining'}</span>
-                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="text-slate-300">~${mins} min</span>`}
+                <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px] font-extrabold">
+                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr}</span>
+                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-sky-300" title="Vehicle ETA"><i class="ph ph-car text-xs"></i> ~${vehMins}m</span><span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-amber-300" title="On-Foot ETA"><i class="ph ph-person-simple-walk text-xs"></i> ~${walkMins}m</span>`}
                 </div>
               </div>
             </div>
@@ -6079,46 +6118,49 @@
                   </div>
                 </a>
 
-                <!-- 4. LoRa Weather Sensor (AHT20 + BMP280) -->
-                <a href="/resident/typhoon?view=sensor"
-                  class="group relative flex items-center justify-between p-3 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl bg-sky-50 border-2 border-sky-300 hover:border-sky-600 shadow-sm hover:shadow-lg hover:shadow-sky-500/15 transition-all duration-300 hover:-translate-y-1 overflow-hidden cursor-pointer">
+                <!-- 4. Barangay Messages (Admin Broadcasts via Wi-Fi & 433.875 MHz LoRa) -->
+                <a href="/resident/chat/index.html"
+                  class="group relative flex items-center justify-between p-3 sm:p-5 md:p-6 rounded-2xl sm:rounded-3xl bg-indigo-50 border-2 border-indigo-200 hover:border-indigo-500 shadow-sm hover:shadow-lg hover:shadow-indigo-500/15 transition-all duration-300 hover:-translate-y-1 overflow-hidden cursor-pointer">
                   <div class="min-w-0 pr-1.5 sm:pr-4 z-10 flex-1">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <h3
-                        class="font-black text-slate-900 text-xs sm:text-xl md:text-2xl lg:text-3xl tracking-tight leading-tight group-hover:text-sky-600 transition-colors">
-                        WEATHER SENSOR
+                        class="font-black text-slate-900 text-xs sm:text-xl md:text-2xl lg:text-3xl tracking-tight leading-tight group-hover:text-indigo-600 transition-colors">
+                        MESSAGES
                       </h3>
                     </div>
-                    <p id="dashSensorQuickRead"
-                      class="text-[10px] sm:text-sm md:text-base text-sky-700 font-bold mt-0.5 sm:mt-1 leading-tight">
-                      Live 433MHz Station
+                    <p id="dashAdminMsgPreview"
+                      class="text-[10px] sm:text-sm md:text-base text-indigo-700 font-bold mt-0.5 sm:mt-1 leading-tight truncate">
+                      Barangay Updates
                     </p>
                   </div>
                   <div
                     class="w-16 h-16 sm:w-28 sm:h-28 md:w-36 md:h-36 lg:w-44 lg:h-44 shrink-0 flex items-center justify-center relative z-10">
-                    <div class="w-14 h-14 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-sky-500 to-cyan-600 text-white flex items-center justify-center shadow-lg shadow-sky-500/30 group-hover:scale-105 transition-transform duration-300 relative">
-                      <i class="ph ph-thermometer text-3xl sm:text-5xl md:text-6xl"></i>
-                      <span class="absolute -top-1.5 -right-1.5 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow-md border-2 border-white">
-                        <i class="ph ph-cloud-sun text-xs sm:text-base font-bold"></i>
-                      </span>
+                    <div class="w-14 h-14 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-105 transition-transform duration-300 relative">
+                      <i class="ph ph-megaphone-simple text-3xl sm:text-5xl md:text-6xl"></i>
                     </div>
                   </div>
                 </a>
                 <script>
                   (function () {
-                    function syncDashSensorCard(w) {
-                      const el = document.getElementById('dashSensorQuickRead');
-                      if (!el || !w) return;
-                      const parts = [];
-                      if (w.temperature != null && isFinite(Number(w.temperature))) parts.push(Number(w.temperature).toFixed(1) + '°C');
-                      if (w.humidity != null && isFinite(Number(w.humidity))) parts.push(Math.round(Number(w.humidity)) + '% RH');
-                      if (parts.length > 0) el.textContent = parts.join(' • ');
+                    function syncDashAdminMsg(m) {
+                      const el = document.getElementById('dashAdminMsgPreview');
+                      if (!el || !m) return;
+                      const txt = String(m.text || m.message || '').trim();
+                      if (txt) el.textContent = txt;
                     }
                     try {
-                      const cached = JSON.parse(localStorage.getItem('evw_lora_sensor_weather') || 'null');
-                      if (cached) syncDashSensorCard(cached);
+                      const list = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]');
+                      if (Array.isArray(list) && list.length > 0) syncDashAdminMsg(list[list.length - 1]);
                     } catch (_) {}
-                    window.addEventListener('evakwar:lora-weather', (e) => { if (e && e.detail) syncDashSensorCard(e.detail); });
+                    if (navigator.onLine) {
+                      const base = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+                        ? '' : (localStorage.getItem('evw_server_url') || 'https://evacwar.onrender.com').replace(/\/$/, '');
+                      fetch(`${base}/api/lora/chat/latest`, { cache: 'no-store' })
+                        .then(r => r.ok ? r.json() : null)
+                        .then(d => { if (d && d.latest) syncDashAdminMsg(d.latest); })
+                        .catch(() => {});
+                    }
+                    window.addEventListener('evakwar:lora-chat', (e) => { if (e && e.detail) syncDashAdminMsg(e.detail); });
                   })();
                 </script>
 
@@ -6149,10 +6191,10 @@
                       <div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
                         <span id="dashTemp"
                           class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-none">
-                          26.6°C
+                          23.6°C
                         </span>
                         <span id="dashStatus" class="text-xs sm:text-base font-bold text-blue-600 truncate">
-                          Scattered Rain Showers
+                          Rain Showers
                         </span>
                       </div>
                       <div
@@ -6163,7 +6205,7 @@
                         </span>
                         <span class="text-slate-300 shrink-0">•</span>
                         <span id="weatherLastUpdatedText" class="text-slate-400 shrink-0 truncate">
-                          Updated 9:07 PM
+                          Updated 10:32 PM
                         </span>
                       </div>
                     </div>
@@ -6199,7 +6241,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Rainfall
                       </div>
                       <div id="dashRain" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        0.2 <span
+                        0.03 <span
                             class="text-[9px] sm:text-[10px] font-normal text-slate-500">mm</span>
                       </div>
                       <div id="dashRainAlert" class="hidden"></div>
@@ -6217,7 +6259,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Wind
                         Speed</div>
                       <div id="dashWind" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        18.3
+                        12.2
                           <span class="text-[9px] sm:text-[10px] font-normal text-slate-500">km/h</span>
                       </div>
                       <div id="dashGusts" class="hidden"></div>
@@ -6235,7 +6277,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Humidity
                       </div>
                       <div id="dashHumidity" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        89%
+                        96%
                       </div>
                     </div>
                   </div>
@@ -6251,7 +6293,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pressure
                       </div>
                       <div id="dashPressure" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        998.4
+                        1005.2
                           <span class="text-[9px] sm:text-[10px] font-normal text-slate-500">hPa</span>
                       </div>
                     </div>

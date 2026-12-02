@@ -230,17 +230,6 @@
                       <div class="sev-sub text-[10px] font-bold text-blue-100 truncate mt-0.5">Advisory</div>
                     </button>
 
-                    <!-- MESSAGE / ANNOUNCEMENT (P5 - No Color, Messenger Tone) -->
-                    <button type="button" id="card-GREEN" onclick="selectSeverity('GREEN')"
-                      class="severity-btn p-2.5 rounded-xl border-2 border-slate-300 bg-white text-left cursor-pointer hover:border-slate-500 shadow-xs">
-                      <div class="flex items-center justify-between mb-1.5">
-                        <span class="sev-badge text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-200 text-slate-700 shadow-xs">MSG</span>
-                        <i class="ph ph-chat-circle-text text-sm text-slate-500"></i>
-                      </div>
-                      <div class="sev-title font-black text-xs text-slate-900">MESSAGE</div>
-                      <div class="sev-sub text-[10px] font-bold text-slate-500 truncate mt-0.5">Announcement</div>
-                    </button>
-
                   </div>
                 </div>
 
@@ -262,7 +251,6 @@
                       <option value="orange_prep">⚠️ ORANGE ALERT: Pre-Evacuation Readiness Notice</option>
                       <option value="yellow_watch">⚡ YELLOW ALERT: Heavy Rainfall & River Flood Watch</option>
                       <option value="blue_advisory">📢 BLUE ALERT: Community Disaster Preparedness Advisory</option>
-                      <option value="green_clear">💬 ADMIN ANNOUNCEMENT: General Community Message / All Clear</option>
                       <option value="relief">📦 RELIEF NOTICE: Emergency Food & Aid Distribution</option>
                       <option value="center_cap">🏠 CAPACITY ALERT: Secondary Evacuation Facilities Open</option>
                     </select>
@@ -1139,7 +1127,7 @@
     setInterval(window.refreshNodeStatus, 3500);
 
     window.addEventListener('DOMContentLoaded', () => {
-      window.selectSeverity('GREEN');
+      window.selectSeverity('BLUE');
       window.updateLiveMetrics();
       window.refreshNodeStatus();
 

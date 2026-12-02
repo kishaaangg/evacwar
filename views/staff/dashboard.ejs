@@ -936,32 +936,30 @@
                                         </div>
                                       </a>
 
-                                      <!-- Bottom-Right: LoRa Weather Sensor -->
-                                      <a href="/staff/typhoon?view=sensor"
-                                        class="group flex-1 flex flex-col justify-between p-3 sm:p-3.5 rounded-3xl bg-gradient-to-br from-[#f0f9ff] via-[#f8fdff] to-[#e0f2fe] border border-sky-200/90 hover:border-sky-400 shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer">
+                                      <!-- Bottom-Right: Barangay Messages (Admin Broadcasts via Wi-Fi & LoRa) -->
+                                      <a href="/staff/chat"
+                                        class="group flex-1 flex flex-col justify-between p-3 sm:p-3.5 rounded-3xl bg-gradient-to-br from-[#eef2ff] via-[#f8faff] to-[#e0e7ff] border border-indigo-200/90 hover:border-indigo-400 shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer">
                                         <div class="flex items-center justify-between gap-1">
-                                          <div class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-cyan-600 text-white flex items-center justify-center text-base sm:text-lg shrink-0 shadow-xs shadow-sky-600/30">
-                                            <i class="ph ph-thermometer"></i>
+                                          <div class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center text-base sm:text-lg shrink-0 shadow-xs shadow-indigo-600/30">
+                                            <i class="ph ph-megaphone-simple"></i>
                                           </div>
-                                          <span class="px-2 py-0.5 rounded-full bg-sky-600/10 text-sky-700 text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-sky-200/70">Sensor</span>
+                                          <span class="px-2 py-0.5 rounded-full bg-indigo-600/10 text-indigo-700 text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-indigo-200/70">Admin</span>
                                         </div>
                                         <div class="mt-2">
-                                          <span class="block font-black text-slate-900 text-xs sm:text-sm leading-tight group-hover:text-sky-700">Weather Sensor</span>
-                                          <span id="staffDashSensorRead" class="text-[10px] sm:text-[11px] text-sky-900/65 font-semibold block truncate mt-0.5">Live 433MHz Station</span>
+                                          <span class="block font-black text-slate-900 text-xs sm:text-sm leading-tight group-hover:text-indigo-700">Messages</span>
+                                          <span id="staffDashMsgRead" class="text-[10px] sm:text-[11px] text-indigo-900/65 font-semibold block truncate mt-0.5">Barangay Updates</span>
                                         </div>
                                       </a>
                                       <script>
                                         (function () {
-                                          function syncStaffSensor(w) {
-                                            const el = document.getElementById('staffDashSensorRead');
-                                            if (!el || !w) return;
-                                            const p = [];
-                                            if (w.temperature != null && isFinite(Number(w.temperature))) p.push(Number(w.temperature).toFixed(1) + '°C');
-                                            if (w.humidity != null && isFinite(Number(w.humidity))) p.push(Math.round(Number(w.humidity)) + '% RH');
-                                            if (p.length > 0) el.textContent = p.join(' • ');
+                                          function syncStaffMsg(m) {
+                                            const el = document.getElementById('staffDashMsgRead');
+                                            if (!el || !m) return;
+                                            const txt = String(m.text || m.message || '').trim();
+                                            if (txt) el.textContent = txt;
                                           }
-                                          try { const c = JSON.parse(localStorage.getItem('evw_lora_sensor_weather') || 'null'); if (c) syncStaffSensor(c); } catch (_) {}
-                                          window.addEventListener('evakwar:lora-weather', (e) => { if (e && e.detail) syncStaffSensor(e.detail); });
+                                          try { const l = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]'); if (l.length) syncStaffMsg(l[l.length - 1]); } catch (_) {}
+                                          window.addEventListener('evakwar:lora-chat', (e) => { if (e && e.detail) syncStaffMsg(e.detail); });
                                         })();
                                       </script>
                                     </div>

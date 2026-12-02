@@ -109,7 +109,7 @@
                         <i class="ph ph-navigation-arrow text-base"></i>
                       </div>
                       <div class="min-w-0">
-                        <div class="text-[10px] font-extrabold uppercase text-slate-500">Assigned Rescuer (Auto-Matched)</div>
+                        <div class="text-[10px] font-extrabold uppercase text-slate-500">Assigned Rescuer</div>
                         <div id="rescuerEtaResponderName" class="text-xs sm:text-sm font-black text-slate-900 truncate">Barangay Rescue Team</div>
                       </div>
                     </div>
@@ -617,7 +617,7 @@
               function setManualPinLocation(lat, lng) {
                 if (!isValidCoordinate(lat, lng)) return;
                 if (typeof window.isInsideBarangaySanRafael === 'function' && !window.isInsideBarangaySanRafael(lat, lng)) {
-                  const brgyMsg = '🚫 Outside Barangay San Rafael Boundary! SOS & Rescue option is available ONLY within Barangay San Rafael.';
+                  const brgyMsg = "You're outside the barangay border.";
                   if (typeof window.EvacWarToast === 'function') {
                     window.EvacWarToast(brgyMsg);
                   } else {
@@ -1234,7 +1234,7 @@
                     ? `<img src="${photoUrl}" alt="${responderName}" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');"><span class="hidden font-black text-blue-800 text-xs">${initials}</span>`
                     : `<span class="font-black text-blue-800 text-xs">${initials}</span>`;
                 }
-                if (badgeEl) badgeEl.textContent = st === 'ACTIVE' ? 'AUTO-ASSIGNED' : (st === 'ACKNOWLEDGED' ? 'ASSIGNED' : st);
+                if (badgeEl) badgeEl.textContent = st === 'ACTIVE' ? 'ASSIGNED' : (st === 'ACKNOWLEDGED' ? 'ASSIGNED' : st);
                 if (distEl) distEl.textContent = distLabel;
                 if (vehEl) vehEl.textContent = arrivedAtSos ? 'Arrived' : `~${vehicleEtaMins} min`;
                 if (walkEl) walkEl.textContent = arrivedAtSos ? 'Arrived' : `~${walkEtaMins} min`;
@@ -1437,7 +1437,7 @@
                 }
 
                 if (typeof window.isInsideBarangaySanRafael === 'function' && !window.isInsideBarangaySanRafael(lat, lng)) {
-                  const outsideMsg = '🚫 Outside Barangay San Rafael Jurisdiction: SOS & Rescue option is available ONLY within Barangay San Rafael boundary.';
+                  const outsideMsg = "You're outside the barangay border.";
                   if (typeof window.EvacWarToast === 'function') {
                     window.EvacWarToast(outsideMsg);
                   }
@@ -1795,7 +1795,7 @@
                         rescuer_lng: data.rescuer_lng
                       });
                     }
-                    if (sosCardHeading) sosCardHeading.textContent = `🚨 SOS ${status === 'ACKNOWLEDGED' ? 'AUTO-ASSIGNED' : status} (${responder})`;
+                    if (sosCardHeading) sosCardHeading.textContent = `SOS ${status === 'ACKNOWLEDGED' ? 'ASSIGNED' : status} (${responder})`;
                     if (sosCardSubtext) sosCardSubtext.textContent = `${responder} is assigned to your SOS (${status}). Help is on the way!`;
                     updateRescuerEtaDisplay({
                       status: status,

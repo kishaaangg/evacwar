@@ -768,14 +768,52 @@
       [123.3505072, 13.5206086]
     ];
 
-    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.22) {
+    // Dynamically load Admin-drawn Barangay Boundary (---) polygon for exact geofencing (works online & offline)
+    (function syncDrawnBoundaryForGeofence() {
+      try {
+        const cached = JSON.parse(localStorage.getItem('evw_drawn_boundary_ring') || 'null');
+        if (Array.isArray(cached) && cached.length >= 3) {
+          window.__evwDrawnBoundaryRing = cached;
+        }
+      } catch (_) {}
+      const extractBoundaryRing = (fc) => {
+        const features = (fc && Array.isArray(fc.features)) ? fc.features : [];
+        const b = features.find(f => {
+          if (!f || !f.geometry || f.geometry.type !== 'Polygon' || !Array.isArray(f.geometry.coordinates) || !Array.isArray(f.geometry.coordinates[0])) return false;
+          const p = f.properties || {};
+          const t = String(p.type || p.boundaryType || p.category || '').toLowerCase();
+          const n = String(p.name || p.label || '').toLowerCase();
+          return t === 'boundary' || t === 'barangay_boundary' || n.includes('boundary') || n.includes('border') || n.includes('perimeter');
+        });
+        return (b && b.geometry.coordinates[0].length >= 3) ? b.geometry.coordinates[0] : null;
+      };
+      window.setEvwDrawnBoundaryFromGeoJson = (fc) => {
+        const ring = extractBoundaryRing(fc);
+        if (ring) {
+          window.__evwDrawnBoundaryRing = ring;
+          try { localStorage.setItem('evw_drawn_boundary_ring', JSON.stringify(ring)); } catch (_) {}
+        }
+      };
+      if (navigator.onLine) {
+        const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+          ? ''
+          : (localStorage.getItem('evw_server_url') || 'https://evacwar.onrender.com').replace(/\/$/, '');
+        fetch(`${apiBase}/api/gis/features`, { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(fc => { if (fc) window.setEvwDrawnBoundaryFromGeoJson(fc); })
+          .catch(() => {});
+      }
+    })();
+
+    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.02) {
       const nLat = Number(lat);
       const nLng = Number(lng);
       if (!isFinite(nLat) || !isFinite(nLng) || (nLat === 0 && nLng === 0)) return false;
-      if (nLat < 13.4960 || nLat > 13.5235 || nLng < 123.3330 || nLng > 123.3645) return false;
 
       let inside = false;
-      const ring = window.SAN_RAFAEL_BOUNDARY_RING;
+      const ring = (Array.isArray(window.__evwDrawnBoundaryRing) && window.__evwDrawnBoundaryRing.length >= 3)
+        ? window.__evwDrawnBoundaryRing
+        : window.SAN_RAFAEL_BOUNDARY_RING;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const xi = ring[i][0], yi = ring[i][1];
         const xj = ring[j][0], yj = ring[j][1];
@@ -883,7 +921,7 @@
       let statusDisplayLabel = status;
       if (status === 'ACKNOWLEDGED') {
         statusBadgeClass = 'bg-emerald-600 text-white';
-        statusDisplayLabel = 'AUTO-ASSIGNED';
+        statusDisplayLabel = 'ASSIGNED';
       } else if (status === 'RESPONDING') {
         statusBadgeClass = 'bg-indigo-600 text-white';
         statusDisplayLabel = 'EN ROUTE';
@@ -2455,7 +2493,8 @@
       const renderNavHud = (remMeters, arrived) => {
         if (!hud) return;
         const kmStr = formatRemKm(remMeters);
-        const mins = Math.max(1, Math.round(remMeters / 75));
+        const vehMins = Math.max(1, Math.round(((Math.max(0, remMeters) / 1000) / 25) * 60));
+        const walkMins = Math.max(1, Math.round(Math.max(0, remMeters) / 75));
         const isRescuerMapPage = (window.location.pathname || '').includes('/rescuer/map');
         const navSos = window._evwNavSosContext && window._evwNavSosContext.sosId ? window._evwNavSosContext : null;
         let actionBtnHtml = window._evakwarNavStarted
@@ -2490,9 +2529,9 @@
                   <span>${arrived ? (isRescuerMapPage ? 'Arrived at SOS Location' : 'Arrived at Evacuation Site') : 'Navigating to'}</span>
                 </div>
                 <div class="text-xs sm:text-sm font-black text-white truncate leading-tight">${cleanDestTitle}</div>
-                <div class="flex items-center gap-2 mt-0.5 text-[11px] font-extrabold">
-                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr + ' remaining'}</span>
-                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="text-slate-300">~${mins} min</span>`}
+                <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px] font-extrabold">
+                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr}</span>
+                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-sky-300" title="Vehicle ETA"><i class="ph ph-car text-xs"></i> ~${vehMins}m</span><span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-amber-300" title="On-Foot ETA"><i class="ph ph-person-simple-walk text-xs"></i> ~${walkMins}m</span>`}
                 </div>
               </div>
             </div>
@@ -6043,7 +6082,7 @@
                                             <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm tracking-tight leading-tight truncate" id="weatherDay">
                                               Wednesday
                                             </h3>
-                                            <span class="text-[10px] font-semibold text-blue-700/80" id="weatherTime">9:07 pm</span>
+                                            <span class="text-[10px] font-semibold text-blue-700/80" id="weatherTime">10:32 pm</span>
                                           </div>
                                           <div class="text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate" id="dashWeatherLocLabel">
                                             San Rafael, Baao
@@ -6067,13 +6106,13 @@
                                       <div class="flex items-center justify-between gap-1 my-1.5">
                                         <div class="min-w-0">
                                           <div class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-none" id="weatherTemp">
-                                            27°C
+                                            24°C
                                           </div>
                                           <div class="text-[10px] sm:text-xs font-semibold text-slate-600 mt-1 truncate">
-                                            Feels <span id="weatherRealFeel" class="font-bold text-slate-800">30°C</span>
+                                            Feels <span id="weatherRealFeel" class="font-bold text-slate-800">27°C</span>
                                           </div>
                                           <div class="text-[10px] font-bold text-blue-700 truncate mt-0.5" id="weatherStatus">
-                                            Scattered Rain Showers
+                                            Rain Showers
                                           </div>
                                         </div>
 
@@ -6113,21 +6152,21 @@
                                       <div class="grid grid-cols-3 gap-1 sm:gap-1.5">
                                         <div class="bg-white/85 rounded-xl px-1.5 py-1.5 border border-blue-200/60 text-center">
                                           <div class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase">Wind</div>
-                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherWind">18</span><span class="text-[9px] font-semibold">km/h</span></div>
+                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherWind">12</span><span class="text-[9px] font-semibold">km/h</span></div>
                                         </div>
                                         <div class="bg-white/85 rounded-xl px-1.5 py-1.5 border border-sky-200/60 text-center">
                                           <div class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase">Rain</div>
-                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherRain">0.2</span><span class="text-[9px] font-semibold">mm</span></div>
+                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherRain">0.03</span><span class="text-[9px] font-semibold">mm</span></div>
                                         </div>
                                         <div class="bg-white/85 rounded-xl px-1.5 py-1.5 border border-indigo-200/60 text-center">
                                           <div class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase">Humid</div>
-                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate" id="weatherHumidity">89%</div>
+                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate" id="weatherHumidity">96%</div>
                                         </div>
                                       </div>
 
                                       <!-- Hidden Telemetry Hooks -->
-                                      <span id="weatherTempPill" class="hidden">27°C</span>
-                                      <span id="weatherUpdated" class="hidden">9:07 PM</span>
+                                      <span id="weatherTempPill" class="hidden">24°C</span>
+                                      <span id="weatherUpdated" class="hidden">10:32 PM</span>
                                       <i id="weatherIcon" class="hidden"></i>
                                     </div>
 
@@ -6151,32 +6190,30 @@
                                         </div>
                                       </a>
 
-                                      <!-- Bottom-Right: LoRa Weather Sensor -->
-                                      <a href="/rescuer/typhoon?view=sensor"
-                                        class="group flex-1 flex flex-col justify-between p-3 sm:p-3.5 rounded-3xl bg-gradient-to-br from-[#f0f9ff] via-[#f8fdff] to-[#e0f2fe] border border-sky-200/90 hover:border-sky-400 shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer">
+                                      <!-- Bottom-Right: Barangay Messages (Admin Broadcasts via Wi-Fi & LoRa) -->
+                                      <a href="/rescuer/chat/index.html"
+                                        class="group flex-1 flex flex-col justify-between p-3 sm:p-3.5 rounded-3xl bg-gradient-to-br from-[#eef2ff] via-[#f8faff] to-[#e0e7ff] border border-indigo-200/90 hover:border-indigo-400 shadow-xs hover:shadow-md transition-all active:scale-[0.98] cursor-pointer">
                                         <div class="flex items-center justify-between gap-1">
-                                          <div class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-cyan-600 text-white flex items-center justify-center text-base sm:text-lg shrink-0 shadow-xs shadow-sky-600/30">
-                                            <i class="ph ph-thermometer"></i>
+                                          <div class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-blue-600 text-white flex items-center justify-center text-base sm:text-lg shrink-0 shadow-xs shadow-indigo-600/30">
+                                            <i class="ph ph-megaphone-simple"></i>
                                           </div>
-                                          <span class="px-2 py-0.5 rounded-full bg-sky-600/10 text-sky-700 text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-sky-200/70">Sensor</span>
+                                          <span class="px-2 py-0.5 rounded-full bg-indigo-600/10 text-indigo-700 text-[9px] sm:text-[10px] font-black uppercase tracking-wider border border-indigo-200/70">Admin</span>
                                         </div>
                                         <div class="mt-2">
-                                          <span class="block font-black text-slate-900 text-xs sm:text-sm leading-tight group-hover:text-sky-700">Weather Sensor</span>
-                                          <span id="rescuerDashSensorRead" class="text-[10px] sm:text-[11px] text-sky-900/65 font-semibold block truncate mt-0.5">Live 433MHz Station</span>
+                                          <span class="block font-black text-slate-900 text-xs sm:text-sm leading-tight group-hover:text-indigo-700">Messages</span>
+                                          <span id="rescuerDashMsgRead" class="text-[10px] sm:text-[11px] text-indigo-900/65 font-semibold block truncate mt-0.5">Barangay Updates</span>
                                         </div>
                                       </a>
                                       <script>
                                         (function () {
-                                          function syncRescuerSensor(w) {
-                                            const el = document.getElementById('rescuerDashSensorRead');
-                                            if (!el || !w) return;
-                                            const p = [];
-                                            if (w.temperature != null && isFinite(Number(w.temperature))) p.push(Number(w.temperature).toFixed(1) + '°C');
-                                            if (w.humidity != null && isFinite(Number(w.humidity))) p.push(Math.round(Number(w.humidity)) + '% RH');
-                                            if (p.length > 0) el.textContent = p.join(' • ');
+                                          function syncRescuerMsg(m) {
+                                            const el = document.getElementById('rescuerDashMsgRead');
+                                            if (!el || !m) return;
+                                            const txt = String(m.text || m.message || '').trim();
+                                            if (txt) el.textContent = txt;
                                           }
-                                          try { const c = JSON.parse(localStorage.getItem('evw_lora_sensor_weather') || 'null'); if (c) syncRescuerSensor(c); } catch (_) {}
-                                          window.addEventListener('evakwar:lora-weather', (e) => { if (e && e.detail) syncRescuerSensor(e.detail); });
+                                          try { const l = JSON.parse(localStorage.getItem('evw_lora_chat_messages') || '[]'); if (l.length) syncRescuerMsg(l[l.length - 1]); } catch (_) {}
+                                          window.addEventListener('evakwar:lora-chat', (e) => { if (e && e.detail) syncRescuerMsg(e.detail); });
                                         })();
                                       </script>
                                     </div>

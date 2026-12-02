@@ -768,14 +768,52 @@
       [123.3505072, 13.5206086]
     ];
 
-    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.22) {
+    // Dynamically load Admin-drawn Barangay Boundary (---) polygon for exact geofencing (works online & offline)
+    (function syncDrawnBoundaryForGeofence() {
+      try {
+        const cached = JSON.parse(localStorage.getItem('evw_drawn_boundary_ring') || 'null');
+        if (Array.isArray(cached) && cached.length >= 3) {
+          window.__evwDrawnBoundaryRing = cached;
+        }
+      } catch (_) {}
+      const extractBoundaryRing = (fc) => {
+        const features = (fc && Array.isArray(fc.features)) ? fc.features : [];
+        const b = features.find(f => {
+          if (!f || !f.geometry || f.geometry.type !== 'Polygon' || !Array.isArray(f.geometry.coordinates) || !Array.isArray(f.geometry.coordinates[0])) return false;
+          const p = f.properties || {};
+          const t = String(p.type || p.boundaryType || p.category || '').toLowerCase();
+          const n = String(p.name || p.label || '').toLowerCase();
+          return t === 'boundary' || t === 'barangay_boundary' || n.includes('boundary') || n.includes('border') || n.includes('perimeter');
+        });
+        return (b && b.geometry.coordinates[0].length >= 3) ? b.geometry.coordinates[0] : null;
+      };
+      window.setEvwDrawnBoundaryFromGeoJson = (fc) => {
+        const ring = extractBoundaryRing(fc);
+        if (ring) {
+          window.__evwDrawnBoundaryRing = ring;
+          try { localStorage.setItem('evw_drawn_boundary_ring', JSON.stringify(ring)); } catch (_) {}
+        }
+      };
+      if (navigator.onLine) {
+        const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+          ? ''
+          : (localStorage.getItem('evw_server_url') || 'https://evacwar.onrender.com').replace(/\/$/, '');
+        fetch(`${apiBase}/api/gis/features`, { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(fc => { if (fc) window.setEvwDrawnBoundaryFromGeoJson(fc); })
+          .catch(() => {});
+      }
+    })();
+
+    window.isInsideBarangaySanRafael = function (lat, lng, bufferKm = 0.02) {
       const nLat = Number(lat);
       const nLng = Number(lng);
       if (!isFinite(nLat) || !isFinite(nLng) || (nLat === 0 && nLng === 0)) return false;
-      if (nLat < 13.4960 || nLat > 13.5235 || nLng < 123.3330 || nLng > 123.3645) return false;
 
       let inside = false;
-      const ring = window.SAN_RAFAEL_BOUNDARY_RING;
+      const ring = (Array.isArray(window.__evwDrawnBoundaryRing) && window.__evwDrawnBoundaryRing.length >= 3)
+        ? window.__evwDrawnBoundaryRing
+        : window.SAN_RAFAEL_BOUNDARY_RING;
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
         const xi = ring[i][0], yi = ring[i][1];
         const xj = ring[j][0], yj = ring[j][1];
@@ -883,7 +921,7 @@
       let statusDisplayLabel = status;
       if (status === 'ACKNOWLEDGED') {
         statusBadgeClass = 'bg-emerald-600 text-white';
-        statusDisplayLabel = 'AUTO-ASSIGNED';
+        statusDisplayLabel = 'ASSIGNED';
       } else if (status === 'RESPONDING') {
         statusBadgeClass = 'bg-indigo-600 text-white';
         statusDisplayLabel = 'EN ROUTE';
@@ -2455,7 +2493,8 @@
       const renderNavHud = (remMeters, arrived) => {
         if (!hud) return;
         const kmStr = formatRemKm(remMeters);
-        const mins = Math.max(1, Math.round(remMeters / 75));
+        const vehMins = Math.max(1, Math.round(((Math.max(0, remMeters) / 1000) / 25) * 60));
+        const walkMins = Math.max(1, Math.round(Math.max(0, remMeters) / 75));
         const isRescuerMapPage = (window.location.pathname || '').includes('/rescuer/map');
         const navSos = window._evwNavSosContext && window._evwNavSosContext.sosId ? window._evwNavSosContext : null;
         let actionBtnHtml = window._evakwarNavStarted
@@ -2490,9 +2529,9 @@
                   <span>${arrived ? (isRescuerMapPage ? 'Arrived at SOS Location' : 'Arrived at Evacuation Site') : 'Navigating to'}</span>
                 </div>
                 <div class="text-xs sm:text-sm font-black text-white truncate leading-tight">${cleanDestTitle}</div>
-                <div class="flex items-center gap-2 mt-0.5 text-[11px] font-extrabold">
-                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr + ' remaining'}</span>
-                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="text-slate-300">~${mins} min</span>`}
+                <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px] font-extrabold">
+                  <span id="evakwarNavDistValue" class="text-emerald-400 font-mono">${arrived ? '0.00 km • Arrived' : kmStr}</span>
+                  ${arrived ? '' : `<span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-sky-300" title="Vehicle ETA"><i class="ph ph-car text-xs"></i> ~${vehMins}m</span><span class="text-slate-500">•</span><span class="inline-flex items-center gap-1 text-amber-300" title="On-Foot ETA"><i class="ph ph-person-simple-walk text-xs"></i> ~${walkMins}m</span>`}
                 </div>
               </div>
             </div>
@@ -5883,121 +5922,49 @@
 
 <div id="loraChatContainer" class="max-w-4xl mx-auto w-full px-2 sm:px-3 pt-1 sm:pt-1.5 pb-0.5 sm:pb-1 flex flex-col flex-1" style="height: calc(100dvh - 118px); max-height: calc(100dvh - 118px); box-sizing: border-box;">
 
-  <!-- Compact LoRa Mesh & Identity Header -->
+  <!-- Compact Header (Minimal UI) -->
   <div class="rounded-xl bg-slate-900 text-white px-3 py-2 border border-slate-800 shadow-sm mb-1.5 shrink-0">
     <div class="flex items-center justify-between gap-2">
-      <!-- Title & Role Badge -->
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-400 shrink-0">
-          <i class="ph ph-chats-circle text-lg"></i>
+          <i class="ph ph-megaphone-simple text-lg"></i>
         </div>
         <div class="min-w-0 leading-tight">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <h1 class="font-heading text-xs sm:text-sm font-extrabold text-white truncate">Offline LoRa Chat</h1>
-            <span class="px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/35 shrink-0">Offline Only</span>
-            <span class="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 shrink-0">433.875 MHz</span>
+            <h1 class="font-heading text-xs sm:text-sm font-extrabold text-white truncate">Barangay Messages</h1>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 shrink-0">Wi-Fi + LoRa</span>
           </div>
-          <div class="text-[10px] text-slate-300 truncate mt-0.5">
-            <span class="text-slate-400">Sender:</span>
-            <span id="chatIdentityBadgeText" class="font-bold text-emerald-300">
-              Staff | Virgil Vasquez
-            </span>
+          <div class="text-[10px] text-slate-400 truncate mt-0.5">
+            Official updates from Barangay Admin
           </div>
         </div>
       </div>
 
-      <!-- Live Transport Status Pill & Optional LoRa Connect button -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <span id="chatTransportStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 flex items-center gap-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-          <span id="chatTransportStatusText">LoRa Required</span>
+        <span id="chatTransportStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center gap-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span id="chatTransportStatusText">Ready</span>
         </span>
-        
-          <button type="button" onclick="window.openLoraHardwarePicker && window.openLoraHardwarePicker()"
-            class="p-1 sm:px-2 sm:py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white border border-white/15 text-[10px] font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
-            title="Connect LoRa Hardware">
-            <i class="ph ph-broadcast text-xs text-blue-300"></i>
-            <span class="hidden sm:inline">Connect LoRa</span>
-          </button>
-        
+        <button type="button" id="btnRefreshLoraChat" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-white border border-white/15 text-xs cursor-pointer active:scale-95 transition-all" title="Refresh">
+          <i id="refreshLoraChatIcon" class="ph ph-arrows-clockwise text-xs"></i>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Main Chat Card -->
+  <!-- Main Messages Card -->
   <div class="flex-1 bg-white rounded-xl border border-slate-200 shadow-xs flex flex-col overflow-hidden min-h-0">
 
-    <!-- Subheader with Refresh -->
-    <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between text-[10.5px] text-slate-600 shrink-0">
-      <div class="flex items-center gap-1.5 truncate">
-        <i class="ph ph-broadcast text-purple-600 text-xs"></i>
-        <span class="font-semibold text-slate-700 truncate">Offline Communication Only • 433.875 MHz LoRa Radio</span>
-      </div>
-      <button type="button" id="btnRefreshLoraChat" class="text-blue-600 hover:text-blue-700 font-bold flex items-center gap-1 cursor-pointer shrink-0 active:scale-95 transition-transform" title="Reload conversation">
-        <i id="refreshLoraChatIcon" class="ph ph-arrows-clockwise text-xs"></i>
-        <span>Refresh</span>
-      </button>
+    <!-- Scrollable Message List -->
+    <div id="loraChatMessagesList" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50/60" style="-webkit-overflow-scrolling: touch;">
+      <!-- Dynamic Admin messages populated here -->
     </div>
 
-    <!-- LoRa-Only Warning Banner (shown whenever LoRa hardware is not connected) -->
-    <div id="loraOnlyWarningBanner" class="px-3 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2 text-[11px] text-amber-900 shrink-0">
-      <div class="flex items-center gap-2 min-w-0">
-        <i class="ph ph-warning-circle text-amber-600 text-base shrink-0"></i>
-        <span class="font-semibold leading-snug">Offline LoRa Chat is for offline radio communication only (no Wi-Fi/internet sending). Connect your LoRa node to chat.</span>
-      </div>
-      
-        <button type="button" onclick="window.openLoraHardwarePicker && window.openLoraHardwarePicker()"
-          class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10px] shrink-0 cursor-pointer active:scale-95 transition-all">
-          Connect LoRa
-        </button>
-      
+    
+    <div class="px-3 py-2 bg-slate-50 border-t border-slate-200/80 text-center text-[11px] font-semibold text-slate-500 shrink-0">
+      Admin-only announcements (received via Wi-Fi &amp; 433.875 MHz LoRa)
     </div>
-
-    <!-- Scrollable Message Bubble List -->
-    <div id="loraChatMessagesList" class="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50/60" style="-webkit-overflow-scrolling: touch;">
-      <!-- Dynamic messages populated here -->
-    </div>
-
-    <!-- Quick Message Presets Strip -->
-    <div class="px-2.5 py-1.5 bg-slate-50 border-t border-slate-200/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
-      <button type="button" data-quick-msg="📍 Safe at Evacuation Center"
-        class="lora-quick-chip shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer shadow-2xs">
-        📍 Safe at Evac Center
-      </button>
-      <button type="button" data-quick-msg="🌊 Floodwater rising in our zone"
-        class="lora-quick-chip shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-200 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer shadow-2xs">
-        🌊 Floodwater rising
-      </button>
-      <button type="button" data-quick-msg="🚑 Need rescue assistance"
-        class="lora-quick-chip shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer shadow-2xs">
-        🚑 Need rescue assistance
-      </button>
-      <button type="button" data-quick-msg="📡 Radio check - copy 433.875 MHz"
-        class="lora-quick-chip shrink-0 px-2.5 py-1 rounded-full bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer shadow-2xs">
-        📡 Radio check
-      </button>
-    </div>
-
-    <!-- Message Composer Bar (Optimized for Mobile Typing & Large Touch Targets) -->
-    <div id="loraChatForm" data-offline-enabled="true" data-lora-chat="true" class="p-2 sm:p-2.5 bg-white border-t border-slate-200/90 flex items-center gap-2 shrink-0 shadow-xs">
-      <input
-        type="text"
-        id="loraChatInput" data-offline-enabled="true" data-lora-chat="true"
-        maxlength="140"
-        autocomplete="off"
-        placeholder="Offline LoRa message only (433.875 MHz)..."
-        class="flex-1 rounded-2xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 sm:py-3 text-[15px] sm:text-base text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:outline-none transition-all leading-normal min-h-[46px] sm:min-h-[50px]"
-      />
-      <button
-        type="button"
-        id="loraChatSendBtn"
-        data-offline-enabled="true"
-        data-lora-chat="true"
-        class="rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold px-4 sm:px-5 py-2.5 sm:py-3 text-sm sm:text-base flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer shrink-0 min-h-[46px] sm:min-h-[50px]">
-        <i class="ph ph-paper-plane-right text-base sm:text-lg pointer-events-none"></i>
-        <span class="pointer-events-none font-bold">Send</span>
-      </button>
-    </div>
+    
   </div>
 </div>
 
@@ -6522,13 +6489,32 @@
       }
     }
 
-    // 100% PURE OFFLINE LORA CHAT: Never fetch, archive, or deliver chat messages over Wi-Fi / internet.
+    // Hybrid Wi-Fi + Offline LoRa Admin Messages loader
     async function fetchChatHistory() {
       updateTransportUi();
+      if (navigator.onLine) {
+        try {
+          const hallBase = getHallServerUrl();
+          const apiBase = (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.hostname !== 'localhost'
+            ? ''
+            : (hallBase || 'https://evacwar.onrender.com').replace(/\/$/, '');
+          const res = await fetch(`${apiBase}/api/lora/chat`, { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && Array.isArray(data.messages)) {
+              const adminOnly = data.messages.filter(m => !m.senderRole || String(m.senderRole).toLowerCase().includes('admin'));
+              mergeAndRenderMessages(adminOnly, (renderedMsgIds.size === 0));
+              return;
+            }
+          }
+        } catch (_) {}
+      }
       mergeAndRenderMessages(null, (renderedMsgIds.size === 0));
     }
 
     function handleSendMessage(rawText, existingMsgId = null) {
+      const isAdminRole = Boolean(SERVER_ROLE === 'Admin');
+      if (!isAdminRole) return false;
       const cleanText = String(rawText || '').trim();
       if (!cleanText) return false;
 
@@ -6536,44 +6522,13 @@
       const lora = window.evakwarLoraClient;
       const isNativeBle = Boolean(typeof window !== 'undefined' && window.AndroidBleBridge && typeof window.AndroidBleBridge.isConnected === 'function' && window.AndroidBleBridge.isConnected());
       const isLoraConnected = isNativeBle || Boolean(lora && lora.connected && (lora.transport === 'BLE' || lora.transport === 'USB_SERIAL' || lora.transport === 'ESP_WIFI'));
-      const isAdminRole = Boolean(SERVER_ROLE === 'Admin');
-      // STRICTLY DIRECT LORA HARDWARE ONLY (even Admin must use USB LoRa / BLE — never Wi-Fi!)
-      const canLoRa = isLoraConnected;
+      const canSendAny = isLoraConnected || navigator.onLine;
 
-      // STRICTLY LORA ONLY: If not connected to LoRa, show the message clearly as "Not Sent" so user can tap to retry once connected!
-      if (!canLoRa) {
-        const failedId = existingMsgId || (String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 90 + 10)));
-        const nowMs = Date.now();
-        const failedMsg = {
-          id: failedId,
-          msgId: failedId,
-          seq: null,
-          senderRole: currentRole,
-          senderName: currentName,
-          text: cleanText,
-          message: cleanText,
-          timestamp: nowMs,
-          sent_at: new Date(nowMs).toISOString(),
-          created_at: new Date(nowMs).toISOString(),
-          transport: 'OFFLINE',
-          status: 'failed',
-          syncedToDb: false
-        };
-        renderMessageBubble(failedMsg, true);
-        if (messagesListEl) messagesListEl.scrollTop = messagesListEl.scrollHeight;
-        const cached = getLocalCachedMessages();
-        const exIdx = cached.findIndex(m => getMessageUniqueKey(m) === failedId);
-        if (exIdx >= 0) cached[exIdx] = failedMsg;
-        else cached.push(failedMsg);
-        saveLocalCachedMessages(cached);
-
-        const msg = isAdminRole
-          ? 'Not Sent — Connect your USB LoRa Gateway (COM port) first, then tap the message to retry.'
-          : 'Not Sent — Connect your LoRa node via Bluetooth first, then tap the message to retry.';
+      if (!canSendAny) {
         if (typeof window.EvacWarToast === 'function') {
-          window.EvacWarToast(msg, 'warning');
+          window.EvacWarToast('Connect to Wi-Fi or USB LoRa Gateway to send messages.', 'warning');
         }
-        return true;
+        return false;
       }
 
       const msgId = existingMsgId || (String(Date.now()).slice(-6) + String(Math.floor(Math.random() * 90 + 10)));
@@ -6584,18 +6539,18 @@
         id: msgId,
         msgId: msgId,
         seq: null,
-        senderRole: currentRole,
-        senderName: currentName,
+        senderRole: 'Admin',
+        senderName: currentName || 'Barangay Admin',
         text: cleanText,
         message: cleanText,
         timestamp: nowMs,
         sent_at: nowIso,
         created_at: nowIso,
-        transport: 'LORA_433MHZ',
-        status: 'pending'
+        transport: isLoraConnected ? 'LORA_433MHZ' : 'WIFI',
+        status: 'sent'
       };
 
-      // Instant optimistic rendering in 0ms
+      // Instant optimistic rendering
       renderMessageBubble(newMsg, true);
       if (messagesListEl) messagesListEl.scrollTop = messagesListEl.scrollHeight;
       const cached = getLocalCachedMessages();
@@ -6604,56 +6559,26 @@
       else cached.push(newMsg);
       saveLocalCachedMessages(cached);
 
-      // Register self-sent ID immediately so sender is never self-notified
-      if (window.AndroidBleBridge && typeof window.AndroidBleBridge.markMessageSentBySelf === 'function') {
-        try { window.AndroidBleBridge.markMessageSentBySelf(msgId); } catch (_) {}
-      }
-
       const tasks = [];
 
-      // A. 433.875 MHz RF LoRa Transmission (Direct radio mesh ONLY)
-      if (isLoraConnected) {
-        if (lora && typeof lora.sendChatMessage === 'function') {
-          tasks.push(
-            lora.sendChatMessage({
-              msgId: msgId,
-              senderRole: currentRole,
-              senderName: currentName,
-              text: cleanText
-            }).then(() => {
-              newMsg.transport = 'LORA_433MHZ';
-              // Show "Sent" immediately once transmitted to LoRa radio; upgrades to "Delivered" when EVW|MACK arrives!
-              const alreadyAcked = Boolean(lora._ackedChatIds && lora._ackedChatIds.has(msgId));
-              newMsg.status = alreadyAcked ? 'delivered' : 'sent';
-              newMsg.syncedToDb = false;
-            }).catch(rfErr => {
-              console.warn('[LoRaChat] RF transmit error:', rfErr.message);
-              newMsg.transport = 'OFFLINE';
-              newMsg.status = 'failed';
-              if (typeof window.EvacWarToast === 'function') {
-                window.EvacWarToast(rfErr.message || 'LoRa transmission failed. Check your LoRa connection.', 'warning');
-              }
-            })
-          );
-        } else if (isNativeBle && typeof window.AndroidBleBridge.writeHex === 'function') {
-          try {
-            const senderNodeId = (window.loraMesh && typeof window.loraMesh.getResolvedNodeId === 'function')
-              ? window.loraMesh.getResolvedNodeId(currentRole)
-              : ((currentRole.toLowerCase().includes('admin')) ? '!d88b1a58' : '');
-            const rawPacket = `EVW|MSG|${msgId}|${currentRole}|${currentName}|${senderNodeId}|${Math.floor(Date.now() / 1000)}|${cleanText}`;
-            if (typeof encodeMeshtasticTextToRadio === 'function') {
-              const protoBytes = encodeMeshtasticTextToRadio(rawPacket);
-              window.AndroidBleBridge.writeHex(bytesToHex(protoBytes));
-            }
-            newMsg.transport = 'LORA_433MHZ';
-            newMsg.status = 'sent';
-          } catch (_e) {
-            newMsg.transport = 'OFFLINE';
-            newMsg.status = 'failed';
-          }
-        }
-      } else if (isAdminRole && isGatewayActive) {
-        // Admin Hall Gateway COM3 LoRa transmission
+      // A. 433.875 MHz RF LoRa Transmission (reaches offline LoRa residents & rescuers)
+      if (isLoraConnected && lora && typeof lora.sendChatMessage === 'function') {
+        tasks.push(
+          lora.sendChatMessage({
+            msgId: msgId,
+            senderRole: 'Admin',
+            senderName: currentName || 'Barangay Admin',
+            text: cleanText
+          }).then(() => {
+            newMsg.status = 'delivered';
+          }).catch(rfErr => {
+            console.warn('[BarangayMsg] LoRa TX note:', rfErr && rfErr.message);
+          })
+        );
+      }
+
+      // B. Wi-Fi Cloud Broadcast (reaches online Wi-Fi residents & rescuers immediately via Socket.IO + history)
+      if (navigator.onLine) {
         const hallBase = getHallServerUrl();
         const primaryUrl = (hallBase && !hallBase.includes('localhost') && window.location.origin !== hallBase)
           ? `${hallBase}/api/lora/chat`
@@ -6664,26 +6589,16 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               msgId: msgId,
-              senderRole: currentRole,
-              senderName: currentName,
+              senderRole: 'Admin',
+              senderName: currentName || 'Barangay Admin',
               text: cleanText,
-              viaLoRa: true,
-              isOfflineLora: true
+              viaLoRa: isLoraConnected,
+              isOfflineLora: false
             })
-          }).then(async res => {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const resData = await res.json().catch(() => null);
-            if (resData && resData.chatMessage) {
-              const srv = resData.chatMessage;
-              newMsg.seq = srv.seq || newMsg.seq;
-              newMsg.timestamp = srv.timestamp || newMsg.timestamp;
-            }
-            newMsg.transport = 'LORA_433MHZ';
-            newMsg.status = 'sent';
-          }).catch(() => {
-            newMsg.transport = 'OFFLINE';
-            newMsg.status = 'failed';
-          })
+          }).then(() => {
+            newMsg.status = 'delivered';
+            newMsg.syncedToDb = true;
+          }).catch(() => {})
         );
       }
 
@@ -6844,6 +6759,20 @@
     }
     window.addEventListener('online', updateTransportUi);
     window.addEventListener('offline', updateTransportUi);
+
+    // Listen for live Wi-Fi Admin messages via Socket.IO
+    if (window.__appSocket && typeof window.__appSocket.on === 'function') {
+      window.__appSocket.on('lora:chat', function (msg) {
+        if (!msg) return;
+        const cached = getLocalCachedMessages();
+        const key = getMessageUniqueKey(msg);
+        if (!cached.some(m => getMessageUniqueKey(m) === key)) {
+          cached.push(Object.assign({}, msg, { status: 'delivered' }));
+          saveLocalCachedMessages(cached);
+        }
+        mergeAndRenderMessages(null, true);
+      });
+    }
 
     fetchChatHistory();
   })();

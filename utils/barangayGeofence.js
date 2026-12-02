@@ -198,23 +198,41 @@ function computeHaversineKm(lat1, lng1, lat2, lng2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+let _drawnBoundaryRingCache = null;
+async function refreshDrawnBoundaryRing() {
+  try {
+    const fc = await gisCache.getDrawnFeatures(true);
+    const features = (fc && Array.isArray(fc.features)) ? fc.features : [];
+    const boundaryFeat = features.find(f => {
+      if (!f || !f.geometry || f.geometry.type !== 'Polygon' || !Array.isArray(f.geometry.coordinates) || !Array.isArray(f.geometry.coordinates[0])) return false;
+      const p = f.properties || {};
+      const t = String(p.type || p.boundaryType || p.category || '').toLowerCase();
+      const n = String(p.name || p.label || '').toLowerCase();
+      return t === 'boundary' || t === 'barangay_boundary' || n.includes('boundary') || n.includes('border') || n.includes('perimeter');
+    });
+    if (boundaryFeat && boundaryFeat.geometry.coordinates[0].length >= 3) {
+      _drawnBoundaryRingCache = boundaryFeat.geometry.coordinates[0];
+    }
+  } catch (_) {}
+}
+refreshDrawnBoundaryRing();
+setInterval(refreshDrawnBoundaryRing, 60 * 1000);
+
 /**
- * Checks whether (lat, lng) is inside Barangay San Rafael (Ikpan) boundary polygon
- * (with a 220m edge tolerance buffer for smartphone GPS jitter along boundary roads).
+ * Checks whether (lat, lng) is inside the Admin-drawn Barangay Boundary polygon (---)
+ * (falls back to SAN_RAFAEL_BOUNDARY_RING if none is drawn).
  */
-function isInsideBarangaySanRafael(lat, lng, bufferKm = 0.22) {
+function isInsideBarangaySanRafael(lat, lng, bufferKm = 0.02) {
   const nLat = Number(lat);
   const nLng = Number(lng);
   if (!isFinite(nLat) || !isFinite(nLng) || (nLat === 0 && nLng === 0)) return false;
 
-  // Quick bounding-box pre-filter around Barangay San Rafael
-  if (nLat < 13.4960 || nLat > 13.5235 || nLng < 123.3330 || nLng > 123.3645) {
-    return false;
-  }
+  const ring = (_drawnBoundaryRingCache && _drawnBoundaryRingCache.length >= 3)
+    ? _drawnBoundaryRingCache
+    : SAN_RAFAEL_BOUNDARY_RING;
 
   // Ray-casting point-in-polygon check
   let inside = false;
-  const ring = SAN_RAFAEL_BOUNDARY_RING;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const xi = ring[i][0], yi = ring[i][1];
     const xj = ring[j][0], yj = ring[j][1];
@@ -225,7 +243,7 @@ function isInsideBarangaySanRafael(lat, lng, bufferKm = 0.22) {
   }
   if (inside) return true;
 
-  // Check distance to nearest polygon vertex/segment within bufferKm
+  // Tight 20m edge tolerance for GPS jitter right on the border
   for (let i = 0; i < ring.length; i++) {
     const vLng = ring[i][0];
     const vLat = ring[i][1];
