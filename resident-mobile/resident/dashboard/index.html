@@ -1755,6 +1755,10 @@
         } catch (_) {}
         window._evwHeadingListener = null;
       }
+      if (window._evwMapRotateHeadingListener && window._activeEvakWarMap && typeof window._activeEvakWarMap.off === 'function') {
+        try { window._activeEvakWarMap.off('rotate', window._evwMapRotateHeadingListener); } catch (_) {}
+        window._evwMapRotateHeadingListener = null;
+      }
       window._evakwarNavStarted = false;
       window._evakwarActiveNav = null;
 
@@ -1797,15 +1801,20 @@
         if (typeof staffSheet !== 'undefined' && staffSheet) staffSheet.isExpanded = false;
       }
 
-      // Create or update floating TOP Navigation HUD banner (ONLY shown while actively navigating)
+      // Create or update floating TOP Navigation HUD banner as a SIBLING of the map container
+      // (NEVER inside MapLibre's #evacuationMap container, otherwise button DOM updates disrupt MapLibre touch gestures!)
       let hud = document.getElementById('evakwarDirectionsHud');
       const isMobile = window.innerWidth < 1024;
       const topOffset = isMobile ? '58px' : '72px';
+      const hudParent = (container && container.parentElement) ? container.parentElement : container;
+      if (hud && hudParent && hud.parentElement !== hudParent) {
+        try { hud.remove(); hud = null; } catch (_) {}
+      }
 
-      if (!hud && container) {
+      if (!hud && hudParent) {
         hud = document.createElement('div');
         hud.id = 'evakwarDirectionsHud';
-        container.appendChild(hud);
+        hudParent.appendChild(hud);
       }
       if (hud) {
         hud.style.cssText = `position:absolute;top:${topOffset};left:50%;transform:translateX(-50%);z-index:55;width:min(94%,460px);pointer-events:auto;transition:all 0.2s ease-out;`;
@@ -1907,13 +1916,34 @@
             .setLngLat([oLng, oLat])
             .addTo(map);
 
-          // Rotate heading cone live via device compass (with initial bearing toward destination)
-          const setConeHeading = (deg) => {
-            if (!isFinite(deg)) return;
+          // Smooth, jitter-free compass heading cone (uses ONLY true absolute compass or GPS/route bearing — never conflicting relative orientation!)
+          let smoothedHeading = null;
+          let lastRenderedHeading = null;
+          const applyConeRotation = (trueHeadingDeg) => {
+            if (!isFinite(trueHeadingDeg)) return;
             const cone = document.getElementById('evwNavHeadingCone');
-            if (cone) {
-              const mapBearing = (map && typeof map.getBearing === 'function') ? map.getBearing() : 0;
-              cone.style.transform = `rotate(${((deg - mapBearing) % 360 + 360) % 360}deg)`;
+            if (!cone) return;
+            const mapBearing = (map && typeof map.getBearing === 'function') ? map.getBearing() : 0;
+            const visualDeg = ((trueHeadingDeg - mapBearing) % 360 + 360) % 360;
+            cone.style.transform = `rotate(${visualDeg.toFixed(1)}deg)`;
+          };
+          const setConeHeading = (deg, immediate = false) => {
+            if (!isFinite(deg)) return;
+            const norm = ((deg % 360) + 360) % 360;
+            if (immediate || smoothedHeading === null) {
+              smoothedHeading = norm;
+              lastRenderedHeading = norm;
+              applyConeRotation(smoothedHeading);
+              return;
+            }
+            // Shortest-angle delta [-180, 180] with 5° deadzone + smooth low-pass filter to stop indoor jitter
+            let diff = ((norm - smoothedHeading + 540) % 360) - 180;
+            if (Math.abs(diff) < 5) return;
+            smoothedHeading = (smoothedHeading + diff * 0.14 + 360) % 360;
+            let renderDiff = ((smoothedHeading - (lastRenderedHeading || 0) + 540) % 360) - 180;
+            if (Math.abs(renderDiff) >= 2.5) {
+              lastRenderedHeading = smoothedHeading;
+              applyConeRotation(smoothedHeading);
             }
           };
           window._evwSetNavConeHeading = setConeHeading;
@@ -1921,7 +1951,17 @@
             Math.sin((dLng - oLng) * Math.PI / 180) * Math.cos(dLat * Math.PI / 180),
             Math.cos(oLat * Math.PI / 180) * Math.sin(dLat * Math.PI / 180) - Math.sin(oLat * Math.PI / 180) * Math.cos(dLat * Math.PI / 180) * Math.cos((dLng - oLng) * Math.PI / 180)
           );
-          setConeHeading((initBearingRad * 180 / Math.PI + 360) % 360);
+          setConeHeading((initBearingRad * 180 / Math.PI + 360) % 360, true);
+
+          if (window._evwMapRotateHeadingListener && map && typeof map.off === 'function') {
+            try { map.off('rotate', window._evwMapRotateHeadingListener); } catch (_) {}
+          }
+          window._evwMapRotateHeadingListener = () => {
+            if (smoothedHeading !== null) applyConeRotation(smoothedHeading);
+          };
+          if (map && typeof map.on === 'function') {
+            map.on('rotate', window._evwMapRotateHeadingListener);
+          }
 
           if (window._evwHeadingListener) {
             try {
@@ -1933,14 +1973,20 @@
             let heading = null;
             if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
               heading = ev.webkitCompassHeading;
-            } else if (typeof ev.alpha === 'number' && isFinite(ev.alpha)) {
-              heading = (360 - ev.alpha) % 360;
+            } else if (ev.absolute === true && typeof ev.alpha === 'number' && isFinite(ev.alpha)) {
+              const screenAngle = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+                ? window.screen.orientation.angle
+                : (typeof window.orientation === 'number' ? window.orientation : 0);
+              heading = (360 - ev.alpha + screenAngle) % 360;
             }
-            if (heading !== null) setConeHeading(heading);
+            if (heading !== null) setConeHeading(heading, false);
           };
           try {
-            window.addEventListener('deviceorientationabsolute', window._evwHeadingListener, true);
-            window.addEventListener('deviceorientation', window._evwHeadingListener, true);
+            if ('ondeviceorientationabsolute' in window) {
+              window.addEventListener('deviceorientationabsolute', window._evwHeadingListener, true);
+            } else {
+              window.addEventListener('deviceorientation', window._evwHeadingListener, true);
+            }
           } catch (_) {}
         }
       }
@@ -2382,13 +2428,24 @@
             activeMap.flyTo({
               center: [curLng, curLat],
               zoom: 17.5,
-              duration: 750,
+              duration: 700,
               essential: true
             });
           } else if (typeof activeMap.panTo === 'function') {
             activeMap.panTo({ lat: curLat, lng: curLng });
             if (typeof activeMap.setZoom === 'function') activeMap.setZoom(17);
           }
+          // Guarantee drag, pinch-zoom, and two-finger rotate stay 100% enabled
+          try {
+            if (activeMap.dragPan && typeof activeMap.dragPan.enable === 'function') activeMap.dragPan.enable();
+            if (activeMap.scrollZoom && typeof activeMap.scrollZoom.enable === 'function') activeMap.scrollZoom.enable();
+            if (activeMap.dragRotate && typeof activeMap.dragRotate.enable === 'function') activeMap.dragRotate.enable();
+            if (activeMap.touchZoomRotate) {
+              if (typeof activeMap.touchZoomRotate.enable === 'function') activeMap.touchZoomRotate.enable();
+              if (typeof activeMap.touchZoomRotate.enableRotation === 'function') activeMap.touchZoomRotate.enableRotation();
+            }
+            if (activeMap.touchPitch && typeof activeMap.touchPitch.enable === 'function') activeMap.touchPitch.enable();
+          } catch (_) {}
         }
         if (typeof window._evwRenderCurrentNavHud === 'function') {
           window._evwRenderCurrentNavHud();
@@ -6092,7 +6149,7 @@
                       <div class="flex items-baseline gap-1.5 sm:gap-2 flex-wrap">
                         <span id="dashTemp"
                           class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-none">
-                          25.8°C
+                          25.4°C
                         </span>
                         <span id="dashStatus" class="text-xs sm:text-base font-bold text-blue-600 truncate">
                           Scattered Rain Showers
@@ -6106,7 +6163,7 @@
                         </span>
                         <span class="text-slate-300 shrink-0">•</span>
                         <span id="weatherLastUpdatedText" class="text-slate-400 shrink-0 truncate">
-                          Updated 4:51 PM
+                          Updated 5:10 PM
                         </span>
                       </div>
                     </div>
@@ -6178,7 +6235,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Humidity
                       </div>
                       <div id="dashHumidity" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        80%
+                        82%
                       </div>
                     </div>
                   </div>
@@ -6194,7 +6251,7 @@
                       <div class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pressure
                       </div>
                       <div id="dashPressure" class="text-xs sm:text-sm font-black text-slate-800 truncate">
-                        1003.6
+                        1003.8
                           <span class="text-[9px] sm:text-[10px] font-normal text-slate-500">hPa</span>
                       </div>
                     </div>
