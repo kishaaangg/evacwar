@@ -3019,13 +3019,25 @@
             activeMap.flyTo({
               center: [startLng, startLat],
               zoom: 17.5,
-              duration: 750,
+              duration: 700,
               essential: true
             });
           } else if (typeof activeMap.panTo === 'function') {
             activeMap.panTo({ lat: startLat, lng: startLng });
             if (typeof activeMap.setZoom === 'function') activeMap.setZoom(17);
           }
+          // Guarantee Rescuer can freely drag, pan, pinch-zoom, and rotate right after clicking Rescue
+          try {
+            if (activeMap.dragPan && typeof activeMap.dragPan.enable === 'function') activeMap.dragPan.enable();
+            if (activeMap.scrollZoom && typeof activeMap.scrollZoom.enable === 'function') activeMap.scrollZoom.enable();
+            if (activeMap.dragRotate && typeof activeMap.dragRotate.enable === 'function') activeMap.dragRotate.enable();
+            if (activeMap.touchZoomRotate) {
+              if (typeof activeMap.touchZoomRotate.enable === 'function') activeMap.touchZoomRotate.enable();
+              if (typeof activeMap.touchZoomRotate.enableRotation === 'function') activeMap.touchZoomRotate.enableRotation();
+            }
+            if (activeMap.touchPitch && typeof activeMap.touchPitch.enable === 'function') activeMap.touchPitch.enable();
+            if (typeof activeMap.setMaxBounds === 'function') activeMap.setMaxBounds(null);
+          } catch (_) {}
         };
 
         // Helper to apply local UI & offline cache update when pure off-grid LoRa SOS or offline
