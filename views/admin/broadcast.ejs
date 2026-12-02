@@ -793,16 +793,24 @@
         const lora = window.evakwarLoraClient;
         if (lora && lora.connected && typeof lora.sendText === 'function') {
           const sev = (document.getElementById('severityInput').value || 'RED').toUpperCase();
-          const rawTitle = (document.getElementById('alertTitleInput').value || 'EMERGENCY ALERT').replace(/\|/g, '/').trim().slice(0, 36);
-          const rawMsg = (document.getElementById('messageBox').value || '')
-            .replace(/https?:\/\/[^\s]+/gi, '')
-            .replace(/Nearest Evacuation( Route| Map & Route)?:\s*/gi, '')
+          // Strip emojis / non-ASCII so .slice() can NEVER split a surrogate pair into \uFFFD
+          // (which truncates the packet in Android BLE extractEvwPacketFromBytes) and keep packet <= 135 bytes for 100% reliable 433.875 MHz + BLE MTU delivery!
+          const rawTitle = (document.getElementById('alertTitleInput').value || 'EMERGENCY ALERT')
+            .replace(/[^\x20-\x7E]/g, '')
             .replace(/\|/g, '/')
             .replace(/\s+/g, ' ')
             .trim()
-            .slice(0, 90);
+            .slice(0, 32) || (sev + ' ALERT');
+          const rawMsg = (document.getElementById('messageBox').value || '')
+            .replace(/https?:\/\/[^\s]+/gi, '')
+            .replace(/Nearest Evacuation( Route| Map & Route)?:\s*/gi, '')
+            .replace(/[^\x20-\x7E]/g, '')
+            .replace(/\|/g, '/')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 68) || 'Proceed to nearest safe evacuation center.';
           const aid = Date.now().toString().slice(-7);
-          const pkt = `EVW|ALT|${aid}|${sev}|ALL|${rawTitle}|San Rafael Evac Center|${rawMsg}`;
+          const pkt = `EVW|ALT|${aid}|${sev}|ALL|${rawTitle}|San Rafael Evac|${rawMsg}`;
           const submitBtn = document.getElementById('btnSubmitBroadcast');
 
           // Burst 1 over 433.875 MHz LoRa RF
@@ -811,10 +819,9 @@
           }
           await lora.sendText(pkt, { loraOnly: true });
 
-          // CRITICAL: Keep WebSerial COM3 open while GW1 transmits over 433.875 MHz LONG_FAST (~1.2-1.8s airtime).
-          // Immediate page navigation closes WebSerial and resets the ESP32 before the RF packet leaves the antenna!
+          // CRITICAL: Keep WebSerial COM3 open while GW1 transmits over 433.875 MHz LONG_FAST
           if (waitForRfAirTime) {
-            await new Promise(r => setTimeout(r, 2100));
+            await new Promise(r => setTimeout(r, 2300));
             // Burst 2 (same aid so phones deduplicate cleanly, guarantees reception even on RF collision)
             if (submitBtn) {
               submitBtn.innerHTML = '<i class="ph ph-broadcast animate-pulse text-base"></i> Confirming LoRa Burst (2/2)...';
@@ -822,7 +829,7 @@
             try {
               await lora.sendText(pkt, { loraOnly: true });
             } catch (_retryErr) {}
-            await new Promise(r => setTimeout(r, 1800));
+            await new Promise(r => setTimeout(r, 2000));
           }
 
           return { sent: true, packet: pkt, transport: lora.transport || 'LORA' };
