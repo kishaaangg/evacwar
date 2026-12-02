@@ -1339,7 +1339,7 @@
         layers: baseLayers.concat(options.initialLayers || options.layers || [])
       };
 
-      const initMaxZoom = typeof options.maxZoom === 'number' ? options.maxZoom : 18;
+      const initMaxZoom = typeof options.maxZoom === 'number' ? Math.max(options.maxZoom, 20) : 20;
 
       const containerEl = typeof container === 'string' ? document.getElementById(container) : container;
       if (containerEl && containerEl.id !== 'modalMap' && containerEl.id !== 'editModalMap') {
@@ -6389,7 +6389,7 @@
 
                 <div
                   class="border-t border-slate-700/60 pt-3 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>Issued: Dec 2, 2026 • 5:10 PM PHT</span>
+                  <span>Issued: Dec 2, 2026 • 7:54 PM PHT</span>
                   <button type="button" onclick="window.evwSwitchWeatherView('sensor')"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer">
                     <i class="ph ph-broadcast"></i> View Live LoRa Sensor Data

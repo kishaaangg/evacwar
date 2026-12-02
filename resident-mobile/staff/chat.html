@@ -1339,7 +1339,7 @@
         layers: baseLayers.concat(options.initialLayers || options.layers || [])
       };
 
-      const initMaxZoom = typeof options.maxZoom === 'number' ? options.maxZoom : 18;
+      const initMaxZoom = typeof options.maxZoom === 'number' ? Math.max(options.maxZoom, 20) : 20;
 
       const containerEl = typeof container === 'string' ? document.getElementById(container) : container;
       if (containerEl && containerEl.id !== 'modalMap' && containerEl.id !== 'editModalMap') {
