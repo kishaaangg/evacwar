@@ -7811,9 +7811,16 @@
                       longitude: currentLng || 123.34701,
                       status: status,
                       responder_name: responder,
+                      handler_name: responder,
                       rescuer_lat: ackData.rescuerLat,
                       rescuer_lng: ackData.rescuerLng
                     });
+                  } else {
+                    activeSosAlert.status = status;
+                    activeSosAlert.responder_name = responder;
+                    activeSosAlert.handler_name = responder;
+                    if (ackData.rescuerLat != null) activeSosAlert.rescuer_lat = ackData.rescuerLat;
+                    if (ackData.rescuerLng != null) activeSosAlert.rescuer_lng = ackData.rescuerLng;
                   }
                   if (badge) badge.textContent = `LORA ACK: ${status} • ${responder}`;
                   if (sosCardHeading) sosCardHeading.textContent = `🚨 SOS ${status} (${responder})`;

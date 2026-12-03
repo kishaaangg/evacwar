@@ -7189,6 +7189,21 @@
                 body: JSON.stringify({ id: sosId, status: 'ACKNOWLEDGED', rescuer_lat: rCoords.lat, rescuer_lng: rCoords.lng })
               }).catch(() => {});
             }
+            // Transmit 433.875 MHz LoRa ACK back to the offline Resident so their SOS card exits "Waiting" immediately!
+            const loraCli = window.evakwarLoraClient;
+            const hasNativeBle = Boolean(window.AndroidBleBridge && typeof window.AndroidBleBridge.isConnected === 'function' && window.AndroidBleBridge.isConnected());
+            if (loraCli && (loraCli.connected || hasNativeBle) && typeof loraCli.sendSosAck === 'function') {
+              setTimeout(() => {
+                loraCli.sendSosAck({
+                  sosId: sosId || 0,
+                  residentId: resId || 0,
+                  status: 'ACKNOWLEDGED',
+                  rescuerName: me.name || 'Rescuer Unit',
+                  latitude: rCoords.lat,
+                  longitude: rCoords.lng
+                }).catch(() => {});
+              }, 1100);
+            }
           }
         }
 
