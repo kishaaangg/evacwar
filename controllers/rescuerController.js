@@ -578,6 +578,17 @@ exports.updateSosStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: "SOS ID and Status are required." });
     }
 
+    // Enforce Barangay Border geofence for Rescuer actions (rescue only available within barangay)
+    const { isInsideBarangaySanRafael } = require("../utils/barangayGeofence");
+    const checkLat = (rescuer_lat !== undefined && rescuer_lat !== null && isFinite(Number(rescuer_lat))) ? Number(rescuer_lat) : null;
+    const checkLng = (rescuer_lng !== undefined && rescuer_lng !== null && isFinite(Number(rescuer_lng))) ? Number(rescuer_lng) : null;
+    if (checkLat !== null && checkLng !== null && !isInsideBarangaySanRafael(checkLat, checkLng)) {
+      return res.status(403).json({
+        success: false,
+        message: "You're outside the barangay border. Rescue is only available within the barangay."
+      });
+    }
+
     const userRole = req.session ? req.session.role : rescuer.role;
     const result = await SosModel.updateStatus(id, status.toUpperCase(), rescuer.userId, notes || null, userRole);
 

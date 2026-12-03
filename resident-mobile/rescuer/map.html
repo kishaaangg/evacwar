@@ -7161,10 +7161,17 @@
           return;
         }
 
-        // Seamless Auto-Assignment on Rescuer Map: if an active SOS arrives without a handler yet, auto-match to this Rescuer Unit!
+        // Seamless Auto-Assignment on Rescuer Map: ONLY when BOTH SOS and Rescuer are inside the barangay border!
         const me = getActiveRescuerIdentity();
         const withinBgy = (typeof window.isInsideBarangaySanRafael === 'function') ? window.isInsideBarangaySanRafael(lat, lng) : true;
-        if (withinBgy && status === 'ACTIVE' && !sosAlert.handled_by && !sosAlert.handler_name && !sosAlert.responder_name) {
+        const myLiveGps = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lat)) && isFinite(Number(window._lastKnownUserGps.lng)))
+          ? { lat: Number(window._lastKnownUserGps.lat), lng: Number(window._lastKnownUserGps.lng) }
+          : null;
+        const rescuerWithinBgy = Boolean(
+          myLiveGps &&
+          (typeof window.isInsideBarangaySanRafael !== 'function' || window.isInsideBarangaySanRafael(myLiveGps.lat, myLiveGps.lng))
+        );
+        if (withinBgy && rescuerWithinBgy && status === 'ACTIVE' && !sosAlert.handled_by && !sosAlert.handler_name && !sosAlert.responder_name) {
           status = 'ACKNOWLEDGED';
           sosAlert.status = 'ACKNOWLEDGED';
           sosAlert.handled_by = me.userId || sosAlert.handled_by || null;
@@ -7660,6 +7667,13 @@
 
       window.resolveSosAlert = async function (sosId) {
         if (!sosId) return;
+        const myGpsNow = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lat)) && isFinite(Number(window._lastKnownUserGps.lng)))
+          ? { lat: Number(window._lastKnownUserGps.lat), lng: Number(window._lastKnownUserGps.lng) }
+          : null;
+        if (myGpsNow && typeof window.isInsideBarangaySanRafael === 'function' && !window.isInsideBarangaySanRafael(myGpsNow.lat, myGpsNow.lng)) {
+          showSosToast("You're outside the barangay border. Rescue is only available within the barangay.", 'warning');
+          return;
+        }
         if (!confirm('Mark this emergency SOS request as RESOLVED?')) return;
         try {
           const res = await fetch('/rescuer/sos/status', {
@@ -8662,6 +8676,15 @@
         const sosId = btnEl.getAttribute('data-sos-id');
         const nextStatus = btnEl.getAttribute('data-next-status');
         if (!sosId || !nextStatus) return;
+
+        // Block all Rescue actions when Rescuer is outside the Barangay border
+        const myGpsNow = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lat)) && isFinite(Number(window._lastKnownUserGps.lng)))
+          ? { lat: Number(window._lastKnownUserGps.lat), lng: Number(window._lastKnownUserGps.lng) }
+          : null;
+        if (myGpsNow && typeof window.isInsideBarangaySanRafael === 'function' && !window.isInsideBarangaySanRafael(myGpsNow.lat, myGpsNow.lng)) {
+          showSosToast("You're outside the barangay border. Rescue is only available within the barangay.", 'warning');
+          return;
+        }
 
         if (nextStatus === 'RESOLVED' && !confirm('Mark this emergency SOS request as RESOLVED?')) {
           return;

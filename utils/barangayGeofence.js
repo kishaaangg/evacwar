@@ -280,7 +280,13 @@ async function findNearestRescuerForSos(sosLat, sosLng) {
       : (rescuerTracker.getActiveRescuers() || []);
     const liveByUserId = new Map();
     liveTracked.forEach((tr) => {
-      if (tr && tr.rescuer_user_id && isFinite(Number(tr.latitude)) && isFinite(Number(tr.longitude))) {
+      if (
+        tr &&
+        tr.rescuer_user_id &&
+        isFinite(Number(tr.latitude)) &&
+        isFinite(Number(tr.longitude)) &&
+        isInsideBarangaySanRafael(Number(tr.latitude), Number(tr.longitude))
+      ) {
         liveByUserId.set(Number(tr.rescuer_user_id), tr);
       }
     });
