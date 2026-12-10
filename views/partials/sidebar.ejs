@@ -48,7 +48,9 @@
               rawDisplayName = 'Administrator';
             }
             let displayName = rawDisplayName;
-            let displayRole = role === 'staff' || role === 'barangay_council' ? 'Barangay Council' : (role === 'admin' ? 'ADMIN' : role);
+            let displayRole = role === 'staff' || role === 'barangay_council'
+              ? 'Barangay Council'
+              : (role === 'admin' ? (currentUser && currentUser.isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN') : role);
           %>
           <!-- User Profile Section -->
           <div class="mb-3.5 rounded-2xl bg-gradient-to-b from-white/[0.08] to-white/[0.02] p-3.5 border border-white/[0.08] shadow-sm backdrop-blur-xs">

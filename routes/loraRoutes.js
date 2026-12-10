@@ -1587,6 +1587,11 @@ router.get('/chat/latest', (_req, res) => {
 
 router.post('/chat/reset', async (req, res) => {
   try {
+    const { isSuperAdminUser } = require('../utils/adminPermissions');
+    const curUser = (res.locals && res.locals.user) ? res.locals.user : (req.session && req.session.userProfile ? req.session.userProfile.user : null);
+    if (!isSuperAdminUser(curUser)) {
+      return res.status(403).json({ success: false, message: 'Only Super Admin (Monette Bisenio) can delete Barangay Messages.' });
+    }
     loraChatHistory = [];
     chatSeqCounter = 1;
     saveChatHistoryToDisk();

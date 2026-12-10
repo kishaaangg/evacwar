@@ -247,12 +247,14 @@
                               data-photo="<%= photoUrl || '' %>" onclick="openEditModalFromBtn(this)">
                               <i class="ph ph-pencil-simple text-sm"></i>
                             </button>
+                            <% if (locals.user && locals.user.isSuperAdmin) { %>
                             <button type="button"
                               class="w-8 h-8 min-w-[32px] max-w-[32px] min-h-[32px] max-h-[32px] aspect-square rounded-xl flex items-center justify-center text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition-all shadow-2xs hover:scale-105 active:scale-95 shrink-0"
                               title="Delete Staff" data-id="<%= staff.id %>" data-name="<%= staff.name || '' %>"
                               onclick="confirmDeleteStaff(this)">
                               <i class="ph ph-trash text-sm"></i>
                             </button>
+                            <% } %>
                           </div>
                         </td>
 
@@ -396,12 +398,14 @@
                           data-photo="<%= photoUrl || '' %>" onclick="openEditModalFromBtn(this)">
                           <i class="ph ph-pencil-simple text-sm"></i>
                         </button>
+                        <% if (locals.user && locals.user.isSuperAdmin) { %>
                         <button type="button"
                           class="w-8 h-8 min-w-[32px] max-w-[32px] min-h-[32px] max-h-[32px] aspect-square rounded-xl flex items-center justify-center text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 transition-colors shadow-2xs"
                           title="Delete Staff" data-id="<%= staff.id %>" data-name="<%= staff.name || '' %>"
                           onclick="confirmDeleteStaff(this)">
                           <i class="ph ph-trash text-sm"></i>
                         </button>
+                        <% } %>
                       </div>
                     </div>
 

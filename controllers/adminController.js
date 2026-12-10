@@ -786,16 +786,19 @@ exports.getStaff = async (req, res) => {
       `).catch(() => [[]])
     ]);
 
+    const { isSuperAdminUser } = require('../utils/adminPermissions');
     const adminAccounts = (adminRows || []).map(a => {
       const fullName = `${a.first_name || ''} ${a.last_name || ''}`.trim();
+      const resolvedName = fullName || (a.email ? a.email.split('@')[0] : 'Administrator');
       return {
         id: a.id,
         email: a.email,
-        name: fullName || (a.email ? a.email.split('@')[0] : 'Administrator'),
+        name: resolvedName,
         first_name: a.first_name || '',
         last_name: a.last_name || '',
         contact_number: a.contact_number || '',
         profile_photo: a.profile_photo || null,
+        is_super_admin: isSuperAdminUser({ id: a.id, email: a.email, role: 'admin', name: resolvedName }),
         is_online: onlineTracker.isUserOnline(a.id),
         is_current_user: Boolean(req.session && Number(req.session.userId) === Number(a.id)),
         created_at: a.created_at
@@ -1156,6 +1159,10 @@ exports.createAdmin = async (req, res) => {
 
 exports.deleteAdmin = async (req, res) => {
   try {
+    const { isSuperAdminUser } = require('../utils/adminPermissions');
+    if (!isSuperAdminUser(res.locals.user)) {
+      return res.redirect('/admin/settings?error=' + encodeURIComponent('Only Super Admin (Monette Bisenio) can remove administrator accounts.'));
+    }
     const targetId = parseInt(req.params.id, 10);
     const currentUserId = req.session ? Number(req.session.userId) : 0;
 
@@ -1164,6 +1171,15 @@ exports.deleteAdmin = async (req, res) => {
     }
     if (targetId === currentUserId) {
       return res.redirect('/admin/settings?error=' + encodeURIComponent('You cannot delete your own currently logged-in administrator account.'));
+    }
+
+    const [targetRows] = await db.execute(
+      `SELECT u.id, u.email, u.role, COALESCE(r.first_name, '') AS first_name, COALESCE(r.last_name, '') AS last_name
+       FROM users u LEFT JOIN residents r ON r.user_id = u.id WHERE u.id = ? LIMIT 1`,
+      [targetId]
+    ).catch(() => [[]]);
+    if (targetRows && targetRows[0] && isSuperAdminUser(targetRows[0])) {
+      return res.redirect('/admin/settings?error=' + encodeURIComponent('Cannot delete the Super Admin account.'));
     }
 
     const [admins] = await db.execute("SELECT id FROM users WHERE role = 'admin'");
@@ -1349,6 +1365,18 @@ exports.getEvacuation = async (_req, res) => {
 
 exports.saveMapFeatures = async (req, res) => {
   try {
+    const { isSuperAdminUser } = require('../utils/adminPermissions');
+    if (!isSuperAdminUser(res.locals.user)) {
+      const existingFc = await gisCache.getDrawnFeatures().catch(() => null);
+      const existingCount = (existingFc && Array.isArray(existingFc.features)) ? existingFc.features.length : 0;
+      const incomingCount = (req.body && Array.isArray(req.body.features)) ? req.body.features.length : 0;
+      if (existingCount > 0 && incomingCount < existingCount) {
+        return res.status(403).json({
+          success: false,
+          error: 'Only Super Admin (Monette Bisenio) can delete drawn routes, hazard zones, or boundaries.'
+        });
+      }
+    }
     const geojson = JSON.stringify(req.body);
     await db.execute(
       "INSERT INTO map_settings (key_name, value) VALUES ('drawn_features', ?) ON DUPLICATE KEY UPDATE value = ?",
@@ -2780,16 +2808,19 @@ exports.getSettings = async (req, res) => {
       ORDER BY u.id ASC
     `).catch(() => [[]]);
 
+    const { isSuperAdminUser } = require('../utils/adminPermissions');
     const adminAccounts = (adminRows || []).map(a => {
       const aFull = `${a.first_name || ''} ${a.last_name || ''}`.trim();
+      const resolvedName = aFull || (a.email ? a.email.split('@')[0] : 'Administrator');
       return {
         id: a.id,
         email: a.email,
-        name: aFull || (a.email ? a.email.split('@')[0] : 'Administrator'),
+        name: resolvedName,
         first_name: a.first_name || '',
         last_name: a.last_name || '',
         contact_number: a.contact_number || '',
         profile_photo: a.profile_photo || null,
+        is_super_admin: isSuperAdminUser({ id: a.id, email: a.email, role: 'admin', name: resolvedName }),
         is_online: onlineTracker.isUserOnline(a.id),
         is_current_user: Boolean(Number(userId) === Number(a.id)),
         created_at: a.created_at
@@ -2797,6 +2828,12 @@ exports.getSettings = async (req, res) => {
     });
 
     const onlineAdminCount = (adminAccounts || []).filter(a => a.is_online).length;
+    const currentIsSuperAdmin = isSuperAdminUser({
+      id: userId,
+      email: userObj.email,
+      role: 'admin',
+      name: fullName
+    });
 
     res.render("admin/settings", {
       ...sharedSimData(),
@@ -2804,6 +2841,7 @@ exports.getSettings = async (req, res) => {
         id: userId,
         name: fullName,
         role: "admin",
+        isSuperAdmin: currentIsSuperAdmin,
         email: userObj.email || 'admin@evakwar.gov.ph',
         profile_photo: profilePhoto
       },
@@ -2980,6 +3018,7 @@ exports.getChat = async (req, res) => {
       adminName = 'Monette Bisenio';
     }
 
+    const { isSuperAdminUser } = require('../utils/adminPermissions');
     res.render("admin/chat", {
       ...sharedSimData(),
       user: {
@@ -2987,7 +3026,8 @@ exports.getChat = async (req, res) => {
         id: userId || 2,
         name: adminName,
         full_name: adminName,
-        role: "admin"
+        role: "admin",
+        isSuperAdmin: isSuperAdminUser({ ...(res.locals.user || {}), id: userId || 2, name: adminName, role: "admin" })
       },
       page: { title: "Barangay Messages" }
     });

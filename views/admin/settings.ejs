@@ -27,11 +27,13 @@
             </div>
 
             <!-- Header Action: Add Administrator -->
+            <% if (user && user.isSuperAdmin) { %>
             <button type="button" onclick="openModal('modalAddAdmin')"
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-blue-900 hover:bg-blue-950 text-white text-xs sm:text-sm font-bold shadow-sm transition-all hover:scale-[1.02] active:scale-95 cursor-pointer shrink-0">
               <i class="ph ph-user-plus text-base"></i>
               <span>Add Administrator</span>
             </button>
+            <% } %>
           </div>
 
           <!-- FEEDBACK NOTIFICATIONS -->
@@ -104,8 +106,8 @@
                     <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight truncate">
                       <%= (user && user.name) ? user.name : 'Administrator' %>
                     </h2>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-200">
-                      System Administrator
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider <%= (user && user.isSuperAdmin) ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-purple-50 text-purple-700 border border-purple-200' %>">
+                      <% if (user && user.isSuperAdmin) { %><i class="ph ph-crown text-xs"></i> Super Admin<% } else { %><i class="ph ph-shield-star text-xs"></i> Admin<% } %>
                     </span>
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
                       <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Active Session
@@ -152,10 +154,12 @@
               <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Administrator Accounts (<%= adminList.length %>)
               </h3>
+              <% if (user && user.isSuperAdmin) { %>
               <button type="button" onclick="openModal('modalAddAdmin')"
                 class="inline-flex items-center gap-1 text-xs font-bold text-blue-900 hover:text-blue-950 transition-colors cursor-pointer">
                 <i class="ph ph-plus-circle text-sm"></i> Add New Admin
               </button>
+              <% } %>
             </div>
             
             <div class="bg-white rounded-3xl shadow-xs border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
@@ -208,11 +212,17 @@
 
                     <!-- Role Badge & Action -->
                     <div class="flex items-center justify-between sm:justify-end gap-3 pl-13 sm:pl-0 shrink-0">
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                        <i class="ph ph-shield-star text-xs"></i> Admin
-                      </span>
+                      <% if (adm.is_super_admin) { %>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <i class="ph ph-crown text-xs"></i> Super Admin
+                        </span>
+                      <% } else { %>
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                          <i class="ph ph-shield-star text-xs"></i> Admin
+                        </span>
+                      <% } %>
 
-                      <% if (!adm.is_current_user && adminList.length > 1) { %>
+                      <% if ((user && user.isSuperAdmin) && !adm.is_super_admin && !adm.is_current_user && adminList.length > 1) { %>
                         <form action="/admin/admins/delete/<%= adm.id %>" method="POST" class="inline"
                           onsubmit="return confirm('Remove administrator access for <%= adm.name.replace(/'/g, '') %>?');">
                           <input type="hidden" name="_csrf" value="<%= locals.csrfToken || '' %>" />
@@ -222,10 +232,12 @@
                             <i class="ph ph-trash text-sm"></i> Remove
                           </button>
                         </form>
+                      <% } else if (adm.is_super_admin) { %>
+                        <span class="text-xs font-semibold text-amber-700/80 px-2 select-none">Full Access</span>
                       <% } else if (adm.is_current_user) { %>
                         <span class="text-xs font-semibold text-slate-400 px-2 select-none">Current Session</span>
                       <% } else { %>
-                        <span class="text-xs font-semibold text-slate-400 px-2 select-none">Primary Admin</span>
+                        <span class="text-xs font-semibold text-slate-400 px-2 select-none">Alerts &amp; View Only</span>
                       <% } %>
                     </div>
 
@@ -308,11 +320,13 @@
                   </div>
                   <div class="min-w-0">
                     <div class="text-sm font-bold text-slate-800">System Role & Jurisdiction</div>
-                    <div class="text-xs text-slate-400 truncate">Full MDRRMO Command Center Access • Barangay San Rafael</div>
+                    <div class="text-xs text-slate-400 truncate">
+                      <%= (user && user.isSuperAdmin) ? 'Full Access (Manage, Alerts & Delete) • Barangay San Rafael' : 'Alerts & Operations Access (Delete Restricted) • Barangay San Rafael' %>
+                    </div>
                   </div>
                 </div>
-                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
-                  Administrator
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold <%= (user && user.isSuperAdmin) ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-slate-100 text-slate-700 border border-slate-200' %> shrink-0">
+                  <%= (user && user.isSuperAdmin) ? 'Super Admin' : 'Admin' %>
                 </span>
               </div>
 
@@ -398,8 +412,8 @@
             <i class="ph ph-user-plus"></i>
           </div>
           <div>
-            <h3 class="font-extrabold text-sm sm:text-base leading-tight text-slate-900">Add New Administrator</h3>
-            <p class="text-[10px] text-slate-400">Create an authorized account with full Command Center access</p>
+            <h3 class="font-extrabold text-sm sm:text-base leading-tight text-slate-900">Add New Admin</h3>
+            <p class="text-[10px] text-slate-400">Assigned role is <strong>Admin</strong> only (alerts &amp; monitoring; no delete access)</p>
           </div>
         </div>
         <button type="button" onclick="closeModal('modalAddAdmin')"
@@ -448,6 +462,16 @@
             </button>
           </div>
           <p class="text-[10px] text-slate-400 mt-1 font-normal">Must be at least 8 characters and include both letters and numbers.</p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-purple-50/80 border border-purple-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-purple-700 font-black">Assigned Role</div>
+            <div class="text-xs font-bold text-slate-700 mt-0.5">Alerts, messages &amp; monitoring only (cannot delete records)</div>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black bg-purple-600 text-white shrink-0">
+            <i class="ph ph-shield-star"></i> Admin
+          </span>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">

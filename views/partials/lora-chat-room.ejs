@@ -47,7 +47,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
           <span id="chatTransportStatusText">Ready</span>
         </span>
-        <% if (rawRole === 'Admin') { %>
+        <% if (rawRole === 'Admin' && user && user.isSuperAdmin) { %>
         <button type="button" id="btnClearAdminMessages" class="p-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-400/30 text-xs cursor-pointer active:scale-95 transition-all" title="Clear all messages">
           <i class="ph ph-trash text-xs"></i>
         </button>

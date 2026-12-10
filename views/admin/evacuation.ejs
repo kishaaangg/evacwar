@@ -63,10 +63,12 @@
 
 
 
+                  <% if (locals.user && locals.user.isSuperAdmin) { %>
                   <button type="button" onclick="clearAllDrawFeatures()" title="Clear All Drawn Routes & Hazard Zones"
                     class="p-1.5 rounded-full text-slate-500 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
                     <i class="ph ph-arrow-counter-clockwise text-sm sm:text-base"></i>
                   </button>
+                  <% } %>
                 </div>
 
                 <!-- Centers Panel Toggle Button -->
@@ -448,12 +450,14 @@
                           title="Edit Center">
                           <i class="ph ph-pencil-simple text-xs"></i>
                         </button>
+                        <% if (locals.user && locals.user.isSuperAdmin) { %>
                         <button type="button" data-id="<%= center.id %>" data-name="<%= center.name || '' %>"
                           onclick="confirmDeleteCenter(this)"
                           class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition-colors cursor-pointer"
                           title="Delete Center">
                           <i class="ph ph-trash text-xs"></i>
                         </button>
+                        <% } %>
                       </div>
                     </div>
 
@@ -1603,7 +1607,12 @@
     }
     window.finishActiveDrawing = finishActiveDrawing;
 
+    const CAN_ADMIN_DELETE = <%= Boolean(locals.user && locals.user.isSuperAdmin) ? 'true' : 'false' %>;
     window.deleteSelectedDraw = function () {
+      if (!CAN_ADMIN_DELETE) {
+        alert("Only Super Admin (Monette Bisenio) can delete drawn routes, hazard zones, or boundaries.");
+        return;
+      }
       if (selectedMaplibreFeatureIndex >= 0 && adminGeoJsonFeatures && Array.isArray(adminGeoJsonFeatures.features) && selectedMaplibreFeatureIndex < adminGeoJsonFeatures.features.length) {
         adminGeoJsonFeatures.features.splice(selectedMaplibreFeatureIndex, 1);
         selectedMaplibreFeatureIndex = -1;
@@ -3014,12 +3023,12 @@
                     title="Edit Center">
                     <i class="ph ph-pencil-simple text-xs"></i>
                   </button>
-                  <button type="button" data-id="${center.id}" data-name="${safeName}"
+                  ${CAN_ADMIN_DELETE ? `<button type="button" data-id="${center.id}" data-name="${safeName}"
                     onclick="confirmDeleteCenter(this)"
                     class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-red-50 hover:bg-red-100 text-red-500 flex items-center justify-center transition-colors cursor-pointer"
                     title="Delete Center">
                     <i class="ph ph-trash text-xs"></i>
-                  </button>
+                  </button>` : ''}
                 </div>
               </div>
 
@@ -3768,10 +3777,10 @@
                       <div class="text-[10px] font-semibold ${subColor} mt-0.5">${subLabel}</div>
                     </div>
                   </div>
-                  <button type="button" onclick="event.stopPropagation(); deleteSelectedDraw()" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm shadow-red-600/20 transition-all cursor-pointer">
+                  ${CAN_ADMIN_DELETE ? `<button type="button" onclick="event.stopPropagation(); deleteSelectedDraw()" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm shadow-red-600/20 transition-all cursor-pointer">
                     <i class="ph ph-trash text-sm"></i>
                     <span>${btnLabel}</span>
-                  </button>
+                  </button>` : ''}
                 </div>
               `)
               .addTo(map);

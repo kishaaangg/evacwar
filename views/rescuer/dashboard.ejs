@@ -559,7 +559,7 @@
                                             <span class="text-[10px] font-semibold text-blue-700/80" id="weatherTime"><%= currentTimeStr %></span>
                                           </div>
                                           <div class="text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate" id="dashWeatherLocLabel">
-                                            <%= (locals.weather && locals.weather.location_name) ? locals.weather.location_name : 'San Rafael, Baao' %>
+                                            <%= (locals.weather && locals.weather.location_name) ? locals.weather.location_name : 'Brgy. San Rafael, Baao' %>
                                           </div>
                                         </div>
                                         <div class="flex items-center gap-1 shrink-0">
@@ -2118,7 +2118,7 @@
                 apparent_temperature: sensor.temperature != null ? Math.round(Number(sensor.temperature)) : null,
                 humidity: sensor.humidity != null ? Math.round(Number(sensor.humidity)) : null,
                 weather_status: sensor.summary || 'LoRa Sensor Live',
-                location_name: 'San Rafael Relay (LoRa)',
+                location_name: 'Brgy. San Rafael, Baao',
                 formatted_time: 'LoRa Live'
               });
             }

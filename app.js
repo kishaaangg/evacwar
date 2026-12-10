@@ -555,11 +555,11 @@ app.get('/service-worker.js', (req, res) => {
 });
 
 // Force-fresh APK download endpoints (supports reliable Android Download Manager byte-range resume)
-const APK_ROUTES = ['/evakwar-resident-v2.9.44.apk', '/evakwar-resident-v2.9.43.apk', '/evakwar-resident-v2.9.42.apk', '/evakwar-resident-v2.9.41.apk', '/evakwar-resident-v2.9.40.apk', '/evakwar-resident-v2.9.39.apk', '/evakwar-resident-v2.9.38.apk', '/evakwar-resident-v2.9.37.apk', '/evakwar-resident-v2.9.36.apk', '/evakwar-resident-v2.9.35.apk', '/evakwar-resident-v2.9.34.apk', '/evakwar-resident-v2.9.33.apk', '/evakwar-resident-v2.9.32.apk', '/evakwar-resident-v2.9.31.apk', '/evakwar-resident-v2.9.30.apk', '/evakwar-resident-v2.9.29.apk', '/evakwar-resident-v2.9.28.apk', '/evakwar-resident-v2.9.27.apk', '/evakwar-resident-v2.9.26.apk', '/evakwar-resident-v2.9.25.apk', '/evakwar-resident-v2.9.24.apk', '/evakwar-resident-v2.9.23.apk', '/evakwar-resident-v2.9.22.apk', '/evakwar-resident-v2.9.21.apk', '/evakwar-resident-v2.9.20.apk', '/evakwar-resident-v2.9.19.apk', '/evakwar-resident-v2.9.18.apk', '/evakwar-resident-v2.9.17.apk', '/evakwar-resident-v2.9.16.apk', '/evakwar-resident-v2.9.15.apk', '/evakwar-resident-v2.9.14.apk', '/evakwar-resident-v2.9.13.apk', '/evakwar-resident-v2.9.12.apk', '/evakwar-resident-v2.9.11.apk', '/evakwar-resident-v2.9.10.apk', '/evakwar-resident-v2.9.9.apk', '/evakwar-resident-v2.9.8.apk', '/evakwar-resident-v2.9.7.apk', '/evakwar-resident-v2.9.6.apk', '/evakwar-resident-v2.9.5.apk', '/evakwar-resident-v2.9.4.apk', '/evakwar-resident-v2.9.apk', '/evakwar-resident-v2.8.apk', '/evakwar-resident-v2.apk', '/evakwar-latest.apk', '/evakwar-update.apk', '/evakwar-resident.apk', '/evakwar-mobile.apk'];
+const APK_ROUTES = ['/evakwar-resident-v2.9.45.apk', '/evakwar-resident-v2.9.44.apk', '/evakwar-resident-v2.9.43.apk', '/evakwar-resident-v2.9.42.apk', '/evakwar-resident-v2.9.41.apk', '/evakwar-resident-v2.9.40.apk', '/evakwar-resident-v2.9.39.apk', '/evakwar-resident-v2.9.38.apk', '/evakwar-resident-v2.9.37.apk', '/evakwar-resident-v2.9.36.apk', '/evakwar-resident-v2.9.35.apk', '/evakwar-resident-v2.9.34.apk', '/evakwar-resident-v2.9.33.apk', '/evakwar-resident-v2.9.32.apk', '/evakwar-resident-v2.9.31.apk', '/evakwar-resident-v2.9.30.apk', '/evakwar-resident-v2.9.29.apk', '/evakwar-resident-v2.9.28.apk', '/evakwar-resident-v2.9.27.apk', '/evakwar-resident-v2.9.26.apk', '/evakwar-resident-v2.9.25.apk', '/evakwar-resident-v2.9.24.apk', '/evakwar-resident-v2.9.23.apk', '/evakwar-resident-v2.9.22.apk', '/evakwar-resident-v2.9.21.apk', '/evakwar-resident-v2.9.20.apk', '/evakwar-resident-v2.9.19.apk', '/evakwar-resident-v2.9.18.apk', '/evakwar-resident-v2.9.17.apk', '/evakwar-resident-v2.9.16.apk', '/evakwar-resident-v2.9.15.apk', '/evakwar-resident-v2.9.14.apk', '/evakwar-resident-v2.9.13.apk', '/evakwar-resident-v2.9.12.apk', '/evakwar-resident-v2.9.11.apk', '/evakwar-resident-v2.9.10.apk', '/evakwar-resident-v2.9.9.apk', '/evakwar-resident-v2.9.8.apk', '/evakwar-resident-v2.9.7.apk', '/evakwar-resident-v2.9.6.apk', '/evakwar-resident-v2.9.5.apk', '/evakwar-resident-v2.9.4.apk', '/evakwar-resident-v2.9.apk', '/evakwar-resident-v2.8.apk', '/evakwar-resident-v2.apk', '/evakwar-latest.apk', '/evakwar-update.apk', '/evakwar-resident.apk', '/evakwar-mobile.apk'];
 app.get(APK_ROUTES, (_req, res) => {
   const apkPath = path.join(__dirname, 'public', 'evakwar-resident.apk');
   res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-  res.setHeader('Content-Disposition', 'attachment; filename="evakwar-resident-v2.9.44.apk"');
+  res.setHeader('Content-Disposition', 'attachment; filename="evakwar-resident-v2.9.45.apk"');
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.sendFile(apkPath);
@@ -1265,10 +1265,12 @@ app.use(async (req, res, next) => {
   };
 
   try {
+    const { isSuperAdminUser } = require('./utils/adminPermissions');
     const userId = req.session ? req.session.userId : null;
     const now = Date.now();
     const cachedProfile = req.session ? req.session.userProfile : null;
-    const isProfileFresh = cachedProfile && (now - (req.session.userProfileTime || 0) < 300000);
+    const hasSuperAdminFlag = Boolean(cachedProfile && cachedProfile.user && typeof cachedProfile.user.isSuperAdmin === 'boolean');
+    const isProfileFresh = cachedProfile && hasSuperAdminFlag && (now - (req.session.userProfileTime || 0) < 300000);
 
     // Fast in-memory cached alert lookup (15s cache)
     const alertPromise = Alert.getLatestActive().catch(() => null);
@@ -1360,6 +1362,7 @@ app.use(async (req, res, next) => {
             id: u.id,
             email: u.email,
             role: u.role,
+            isSuperAdmin: isAdminRole ? isSuperAdminUser({ id: u.id, email: u.email, role: u.role, firstName, lastName, name: displayName }) : false,
             staff_type: isStaffRole ? (u.staff_type || 'BOTH') : null,
             name: displayName,
             firstName: firstName,

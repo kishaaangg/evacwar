@@ -6,7 +6,7 @@
   const STORAGE_KEY = 'Evacwar_weather_coords';
   const DEFAULT_LAT = 13.5102;
   const DEFAULT_LON = 123.3470;
-  const DEFAULT_NAME = 'San Rafael, Baao';
+  const DEFAULT_NAME = 'Brgy. San Rafael, Baao';
 
   const WeatherLocation = {
     DEFAULT_LAT: DEFAULT_LAT,

@@ -116,7 +116,7 @@ function getFallbackWeather(customLat, customLon, locName) {
   const validLat = (latNum >= -90 && latNum <= 90) ? Number(latNum.toFixed(4)) : LATITUDE;
   const validLon = (lonNum >= -180 && lonNum <= 180) ? Number(lonNum.toFixed(4)) : LONGITUDE;
   const isCustom = Math.abs(validLat - LATITUDE) > 0.001 || Math.abs(validLon - LONGITUDE) > 0.001;
-  const locationName = locName || (isCustom ? `📍 My Location (${validLat.toFixed(2)}°, ${validLon.toFixed(2)}°)` : 'San Rafael, Baao');
+  const locationName = locName || (isCustom ? `📍 My Location (${validLat.toFixed(2)}°, ${validLon.toFixed(2)}°)` : 'Brgy. San Rafael, Baao');
 
   return {
     weather_status: 'Scattered Rain Showers',
@@ -151,7 +151,7 @@ async function fetchAndSaveWeather(customLat, customLon, customLocationName) {
   const validLat = (latNum >= -90 && latNum <= 90) ? Number(latNum.toFixed(4)) : LATITUDE;
   const validLon = (lonNum >= -180 && lonNum <= 180) ? Number(lonNum.toFixed(4)) : LONGITUDE;
   const isCustom = Math.abs(validLat - LATITUDE) > 0.001 || Math.abs(validLon - LONGITUDE) > 0.001;
-  const locationName = customLocationName || (isCustom ? `📍 My Location (${validLat.toFixed(2)}°, ${validLon.toFixed(2)}°)` : 'San Rafael, Baao');
+  const locationName = customLocationName || (isCustom ? `📍 My Location (${validLat.toFixed(2)}°, ${validLon.toFixed(2)}°)` : 'Brgy. San Rafael, Baao');
 
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${validLat}&longitude=${validLon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,precipitation,rain,showers,weather_code,surface_pressure,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,dew_point_2m,relative_humidity_2m,surface_pressure,precipitation,wind_speed_10m,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&wind_speed_unit=kmh&timezone=Asia%2FManila&forecast_days=7`;
 
@@ -334,7 +334,7 @@ function formatWeatherRow(row, defaultIcon) {
   const rowLat = row.latitude !== null ? Number(row.latitude) : LATITUDE;
   const rowLon = row.longitude !== null ? Number(row.longitude) : LONGITUDE;
   const isCustom = Math.abs(rowLat - LATITUDE) > 0.001 || Math.abs(rowLon - LONGITUDE) > 0.001;
-  const locName = isCustom ? `📍 My Location (${rowLat.toFixed(2)}°, ${rowLon.toFixed(2)}°)` : 'San Rafael, Baao';
+  const locName = isCustom ? `📍 My Location (${rowLat.toFixed(2)}°, ${rowLon.toFixed(2)}°)` : 'Brgy. San Rafael, Baao';
 
   return {
     id: row.id,

@@ -1469,6 +1469,28 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void setLastKnownGps(double lat, double lng) {
+            if (!Double.isFinite(lat) || !Double.isFinite(lng) || (lat == 0.0 && lng == 0.0)) return;
+            try {
+                SharedPreferences prefs = getSharedPreferences("evakwar_prefs", Context.MODE_PRIVATE);
+                prefs.edit()
+                        .putString("evw_last_gps_lat", String.valueOf(lat))
+                        .putString("evw_last_gps_lng", String.valueOf(lng))
+                        .putLong("evw_last_gps_at", System.currentTimeMillis())
+                        .apply();
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void setBoundaryRingJson(String ringJson) {
+            if (ringJson == null || ringJson.trim().isEmpty()) return;
+            try {
+                SharedPreferences prefs = getSharedPreferences("evakwar_prefs", Context.MODE_PRIVATE);
+                prefs.edit().putString("evw_drawn_boundary_ring", ringJson.trim()).apply();
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
         public void showChatNotification(String msgId, String senderRole, String senderName, String text) {
             LoraMeshService.showChatNotificationStatic(MainActivity.this, msgId, senderRole, senderName, text);
         }

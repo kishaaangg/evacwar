@@ -774,6 +774,9 @@
         const cached = JSON.parse(localStorage.getItem('evw_drawn_boundary_ring') || 'null');
         if (Array.isArray(cached) && cached.length >= 3) {
           window.__evwDrawnBoundaryRing = cached;
+          if (window.AndroidBleBridge && typeof window.AndroidBleBridge.setBoundaryRingJson === 'function') {
+            try { window.AndroidBleBridge.setBoundaryRingJson(JSON.stringify(cached)); } catch (_) {}
+          }
         }
       } catch (_) {}
       const extractBoundaryRing = (fc) => {
@@ -791,7 +794,11 @@
         const ring = extractBoundaryRing(fc);
         if (ring) {
           window.__evwDrawnBoundaryRing = ring;
-          try { localStorage.setItem('evw_drawn_boundary_ring', JSON.stringify(ring)); } catch (_) {}
+          const jsonStr = JSON.stringify(ring);
+          try { localStorage.setItem('evw_drawn_boundary_ring', jsonStr); } catch (_) {}
+          if (window.AndroidBleBridge && typeof window.AndroidBleBridge.setBoundaryRingJson === 'function') {
+            try { window.AndroidBleBridge.setBoundaryRingJson(jsonStr); } catch (_) {}
+          }
         }
       };
       if (navigator.onLine) {
@@ -1057,8 +1064,131 @@
       `;
     };
 
+    if (typeof window.evwConfirmWithCountdown !== 'function') {
+      window.evwConfirmWithCountdown = function ({
+        label = 'Proceeding with Rescue',
+        btnEl = null,
+        seconds = 5,
+        onConfirm = () => {},
+        onCancel = () => {}
+      } = {}) {
+        // Cancel any previous pending countdown cleanly
+        if (window._evwActiveRescueCountdown && typeof window._evwActiveRescueCountdown.cancel === 'function') {
+          window._evwActiveRescueCountdown.cancel(true);
+        }
+
+        let remaining = Math.max(1, Number(seconds) || 5);
+        const total = remaining;
+        if (btnEl) {
+          btnEl.disabled = true;
+          btnEl.classList.add('opacity-60');
+        }
+
+        const existing = document.getElementById('evwRescueCountdownBar');
+        if (existing) existing.remove();
+
+        const bar = document.createElement('div');
+        bar.id = 'evwRescueCountdownBar';
+        bar.style.cssText = 'position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:99999;width:calc(100% - 24px);max-width:400px;pointer-events:auto;';
+        bar.innerHTML = `
+          <div class="bg-slate-900/95 backdrop-blur-md text-white rounded-2xl p-3 shadow-2xl border border-indigo-400/50 overflow-hidden">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div id="evwCountdownCircle" class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-black text-sm flex items-center justify-center shrink-0 font-mono">${remaining}s</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-white truncate">${label}</div>
+                  <div class="text-[11px] text-slate-300">Auto-proceeding in <span id="evwCountdownSecs">${remaining}</span>s</div>
+                </div>
+              </div>
+              <button type="button" id="evwCountdownCancelBtn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-black uppercase tracking-wider shrink-0 cursor-pointer transition-all shadow-sm">
+                Cancel
+              </button>
+            </div>
+            <div class="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div id="evwCountdownProgress" class="h-full bg-indigo-400 transition-all duration-1000 ease-linear" style="width:100%;"></div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(bar);
+
+        requestAnimationFrame(() => {
+          const prog = document.getElementById('evwCountdownProgress');
+          if (prog) prog.style.width = `${((remaining - 1) / total) * 100}%`;
+        });
+
+        let finished = false;
+        const cleanup = () => {
+          clearInterval(iv);
+          if (bar.parentNode) bar.remove();
+          window._evwActiveRescueCountdown = null;
+        };
+
+        const cancelFn = (silent = false) => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.classList.remove('opacity-60', 'opacity-50');
+          }
+          if (!silent && typeof showSosToast === 'function') {
+            showSosToast('Rescue action cancelled.', 'info');
+          }
+          try { onCancel(); } catch (_) {}
+        };
+
+        const iv = setInterval(() => {
+          if (finished) return;
+          remaining -= 1;
+          const cEl = document.getElementById('evwCountdownCircle');
+          const sEl = document.getElementById('evwCountdownSecs');
+          const pEl = document.getElementById('evwCountdownProgress');
+          if (remaining <= 0) {
+            finished = true;
+            cleanup();
+            try { onConfirm(); } catch (_) {}
+            return;
+          }
+          if (cEl) cEl.textContent = `${remaining}s`;
+          if (sEl) sEl.textContent = String(remaining);
+          if (pEl) pEl.style.width = `${(Math.max(0, remaining - 1) / total) * 100}%`;
+        }, 1000);
+
+        const cancelBtn = document.getElementById('evwCountdownCancelBtn');
+        if (cancelBtn) {
+          cancelBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            cancelFn(false);
+          });
+        }
+
+        window._evwActiveRescueCountdown = { cancel: cancelFn };
+      };
+    }
+
     if (typeof window.handleSosLifecycleBtn !== 'function') {
-      window.handleSosLifecycleBtn = async function (btnEl) {
+      window.handleSosLifecycleBtn = function (btnEl) {
+        if (!btnEl) return;
+        const sosId = btnEl.getAttribute('data-sos-id');
+        const nextStatus = btnEl.getAttribute('data-next-status');
+        if (!sosId || !nextStatus) return;
+
+        const labelMap = {
+          RESPONDING: 'Starting Rescue',
+          RESCUED: 'Marking Rescued',
+          RESOLVED: 'Resolving SOS'
+        };
+        const countdownLabel = labelMap[String(nextStatus).toUpperCase()] || 'Updating Rescue';
+        window.evwConfirmWithCountdown({
+          label: countdownLabel,
+          btnEl,
+          seconds: 5,
+          onConfirm: () => window._executeSosLifecycleBtn(btnEl)
+        });
+      };
+
+      window._executeSosLifecycleBtn = async function (btnEl) {
         if (!btnEl) return;
         const sosId = btnEl.getAttribute('data-sos-id');
         const nextStatus = btnEl.getAttribute('data-next-status');
@@ -4501,6 +4631,13 @@
                         window.updateSystemAlertBanner = function (alertData) {
                           if (!alertData) return;
                           try {
+                            const roleChk = String(localStorage.getItem('evw_user_role') || "staff" || '').toLowerCase();
+                            const pathChk = window.location.pathname || '';
+                            if (roleChk !== 'admin' && !pathChk.startsWith('/admin') && typeof window.isDeviceInsideBarangayForAlert === 'function' && window.isDeviceInsideBarangayForAlert(alertData) === false) {
+                              return;
+                            }
+                          } catch (_) {}
+                          try {
                             localStorage.setItem('evw_active_alert', JSON.stringify(alertData));
                             localStorage.setItem('evw_last_lora_alert', JSON.stringify(alertData));
                           } catch (_) {}
@@ -4590,6 +4727,45 @@
                         const currentUserRole = "staff";
                         window.__evwCurrentPlayingSirenId = null;
 
+                        window._syncEvwDeviceGpsForAlerts = function () {
+                          try {
+                            if (!navigator.geolocation) return;
+                            const roleNow = String(localStorage.getItem('evw_user_role') || currentUserRole || '').toLowerCase();
+                            if (!roleNow || roleNow === 'guest' || roleNow === 'admin') return;
+                            navigator.geolocation.getCurrentPosition((pos) => {
+                              if (!pos || !pos.coords) return;
+                              const lat = Number(pos.coords.latitude);
+                              const lng = Number(pos.coords.longitude);
+                              if (!isFinite(lat) || !isFinite(lng) || (lat === 0 && lng === 0)) return;
+                              window._lastKnownUserGps = { lat, lng, at: Date.now() };
+                              try { localStorage.setItem('evw_last_gps', JSON.stringify(window._lastKnownUserGps)); } catch (_) {}
+                              if (window.AndroidBleBridge && typeof window.AndroidBleBridge.setLastKnownGps === 'function') {
+                                try { window.AndroidBleBridge.setLastKnownGps(lat, lng); } catch (_) {}
+                              }
+                            }, () => {}, { enableHighAccuracy: false, maximumAge: 30000, timeout: 4000 });
+                          } catch (_) {}
+                        };
+                        setTimeout(window._syncEvwDeviceGpsForAlerts, 900);
+                        setInterval(window._syncEvwDeviceGpsForAlerts, 45000);
+
+                        window.isDeviceInsideBarangayForAlert = function (alertData) {
+                          if (alertData && alertData.isSos) return true;
+                          let gps = null;
+                          if (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lat)) && isFinite(Number(window._lastKnownUserGps.lng))) {
+                            gps = window._lastKnownUserGps;
+                          } else {
+                            try {
+                              const saved = JSON.parse(localStorage.getItem('evw_last_gps') || 'null');
+                              if (saved && isFinite(Number(saved.lat)) && isFinite(Number(saved.lng))) gps = saved;
+                            } catch (_) {}
+                          }
+                          if (!gps) return null; // Unknown GPS yet
+                          if (typeof window.isInsideBarangaySanRafael === 'function') {
+                            return window.isInsideBarangaySanRafael(Number(gps.lat), Number(gps.lng), 0.02);
+                          }
+                          return true;
+                        };
+
                         window.triggerEmergencyAlarm = function (alertData) {
                           if (!alertData) return;
 
@@ -4614,6 +4790,29 @@
                             if (typeof window.updateSystemAlertBanner === 'function') {
                               window.updateSystemAlertBanner(alertData);
                             }
+                            return;
+                          }
+
+                          // Limit Emergency Alerts strictly to users inside the Barangay Boundary
+                          const insideStatus = window.isDeviceInsideBarangayForAlert(alertData);
+                          if (insideStatus === false) {
+                            console.log('[EvakWar Geofence] Suppressed Emergency Alert: user is outside the Barangay boundary.');
+                            return;
+                          }
+                          if (insideStatus === null && !alertData.isSos && navigator.geolocation && !alertData.__geoChecked) {
+                            navigator.geolocation.getCurrentPosition((pos) => {
+                              const checkedAlert = Object.assign({}, alertData, { __geoChecked: true });
+                              if (pos && pos.coords && isFinite(Number(pos.coords.latitude)) && isFinite(Number(pos.coords.longitude))) {
+                                window._lastKnownUserGps = { lat: Number(pos.coords.latitude), lng: Number(pos.coords.longitude), at: Date.now() };
+                                try { localStorage.setItem('evw_last_gps', JSON.stringify(window._lastKnownUserGps)); } catch (_) {}
+                                if (window.AndroidBleBridge && typeof window.AndroidBleBridge.setLastKnownGps === 'function') {
+                                  try { window.AndroidBleBridge.setLastKnownGps(window._lastKnownUserGps.lat, window._lastKnownUserGps.lng); } catch (_) {}
+                                }
+                              }
+                              window.triggerEmergencyAlarm(checkedAlert);
+                            }, () => {
+                              window.triggerEmergencyAlarm(Object.assign({}, alertData, { __geoChecked: true }));
+                            }, { enableHighAccuracy: false, maximumAge: 30000, timeout: 1800 });
                             return;
                           }
 
@@ -5318,6 +5517,10 @@
                         // When Barangay Hall broadcasts EVW|ALT|... over 433.875 MHz LoRa:
                         lora.on('alert', (alertPacket) => {
                           if (!alertPacket) return;
+                          if (typeof window.isDeviceInsideBarangayForAlert === 'function' && window.isDeviceInsideBarangayForAlert(alertPacket) === false) {
+                            console.log('[EvakWar Geofence] Suppressed LoRa Emergency Alert: user is outside the Barangay boundary.');
+                            return;
+                          }
                           const alertObj = {
                             id: 'lora_alt_' + (alertPacket.alertId || alertPacket.id || Date.now()),
                             title: alertPacket.title || 'EMERGENCY LORA ALERT',
@@ -6093,10 +6296,10 @@
                                             <h3 class="font-extrabold text-slate-800 text-xs sm:text-sm tracking-tight leading-tight truncate" id="weatherDay">
                                               Thursday
                                             </h3>
-                                            <span class="text-[10px] font-semibold text-blue-700/80" id="weatherTime">12:00 am</span>
+                                            <span class="text-[10px] font-semibold text-blue-700/80" id="weatherTime">11:31 am</span>
                                           </div>
                                           <div class="text-[10px] sm:text-[11px] font-medium text-slate-500 mt-0.5 truncate" id="dashWeatherLocLabel">
-                                            San Rafael, Baao
+                                            Brgy. San Rafael, Baao
                                           </div>
                                         </div>
                                         <div class="flex items-center gap-1 shrink-0">
@@ -6117,13 +6320,13 @@
                                       <div class="flex items-center justify-between gap-1 my-1.5">
                                         <div class="min-w-0">
                                           <div class="text-2xl sm:text-4xl font-black text-slate-900 tracking-tight leading-none" id="weatherTemp">
-                                            23°C
+                                            29°C
                                           </div>
                                           <div class="text-[10px] sm:text-xs font-semibold text-slate-600 mt-1 truncate">
-                                            Feels <span id="weatherRealFeel" class="font-bold text-slate-800">27°C</span>
+                                            Feels <span id="weatherRealFeel" class="font-bold text-slate-800">34°C</span>
                                           </div>
                                           <div class="text-[10px] font-bold text-blue-700 truncate mt-0.5" id="weatherStatus">
-                                            Rain Showers
+                                            Partly Cloudy
                                           </div>
                                         </div>
 
@@ -6142,18 +6345,11 @@
                                                   <stop offset="50%" stop-color="#F2F8FD" />
                                                   <stop offset="100%" stop-color="#A5C9F7" />
                                                 </linearGradient>
-                                                <linearGradient id="dashDropGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                                                  <stop offset="0%" stop-color="#73D0FF" />
-                                                  <stop offset="100%" stop-color="#2196F3" />
-                                                </linearGradient>
                                               </defs>
                                               <g transform="translate(88, 38)">
                                                 <circle cx="0" cy="0" r="20" fill="url(#dashSunGrad)" />
                                               </g>
-                                              <path d="M30 84 C18 84 8 74 8 62 C8 51 16 42 27 40 C30 26 43 16 57 16 C70 16 81 24 86 36 C90 34 95 33 100 33 C113 33 124 43 124 56 C124 69 114 80 101 84 Z" fill="url(#dashCloudGrad)" />
-                                              <path d="M38 90 C36 93 35 98 37 101 C38 103 41 103 42 101 C44 98 42 93 40 90 Z" fill="url(#dashDropGrad)" />
-                                              <path d="M58 94 C56 97 55 102 57 105 C58 107 61 107 62 105 C64 102 62 97 60 94 Z" fill="url(#dashDropGrad)" />
-                                              <path d="M78 90 C76 93 75 98 77 101 C78 103 81 103 82 101 C84 98 82 93 80 90 Z" fill="url(#dashDropGrad)" />
+                                              <path d="M30 92 C18 92 8 82 8 70 C8 59 16 50 27 48 C30 34 43 24 57 24 C70 24 81 32 86 44 C90 42 95 41 100 41 C113 41 124 51 124 64 C124 77 114 88 101 92 Z" fill="url(#dashCloudGrad)" />
                                             </svg>
                                           
                                         </div>
@@ -6163,21 +6359,21 @@
                                       <div class="grid grid-cols-3 gap-1 sm:gap-1.5">
                                         <div class="bg-white/85 rounded-xl px-1.5 py-1.5 border border-blue-200/60 text-center">
                                           <div class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase">Wind</div>
-                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherWind">12</span><span class="text-[9px] font-semibold">km/h</span></div>
+                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherWind">16</span><span class="text-[9px] font-semibold">km/h</span></div>
                                         </div>
                                         <div class="bg-white/85 rounded-xl px-1.5 py-1.5 border border-sky-200/60 text-center">
                                           <div class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase">Rain</div>
-                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherRain">0.05</span><span class="text-[9px] font-semibold">mm</span></div>
+                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate"><span id="weatherRain">0</span><span class="text-[9px] font-semibold">mm</span></div>
                                         </div>
                                         <div class="bg-white/85 rounded-xl px-1.5 py-1.5 border border-indigo-200/60 text-center">
                                           <div class="text-[8.5px] sm:text-[10px] font-bold text-slate-400 uppercase">Humid</div>
-                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate" id="weatherHumidity">96%</div>
+                                          <div class="text-[10.5px] sm:text-xs font-black text-slate-800 truncate" id="weatherHumidity">74%</div>
                                         </div>
                                       </div>
 
                                       <!-- Hidden Telemetry Hooks -->
-                                      <span id="weatherTempPill" class="hidden">23°C</span>
-                                      <span id="weatherUpdated" class="hidden">12:00 AM</span>
+                                      <span id="weatherTempPill" class="hidden">29°C</span>
+                                      <span id="weatherUpdated" class="hidden">11:31 AM</span>
                                       <i id="weatherIcon" class="hidden"></i>
                                     </div>
 
@@ -7191,7 +7387,7 @@
                 apparent_temperature: sensor.temperature != null ? Math.round(Number(sensor.temperature)) : null,
                 humidity: sensor.humidity != null ? Math.round(Number(sensor.humidity)) : null,
                 weather_status: sensor.summary || 'LoRa Sensor Live',
-                location_name: 'San Rafael Relay (LoRa)',
+                location_name: 'Brgy. San Rafael, Baao',
                 formatted_time: 'LoRa Live'
               });
             }

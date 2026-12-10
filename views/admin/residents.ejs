@@ -286,6 +286,7 @@
                                     data-id-photo="<%= idPhotoUrl || '' %>" onclick="openEditModalFromBtn(this)">
                                     <i class="ph ph-pencil-simple text-sm"></i>
                                   </button>
+                                  <% if (locals.user && locals.user.isSuperAdmin) { %>
                                   <% if (isWalkin) { %>
                                     <button type="button"
                                       class="w-8 h-8 min-w-[32px] max-w-[32px] min-h-[32px] max-h-[32px] aspect-square rounded-xl flex items-center justify-center text-amber-600 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all shadow-2xs hover:scale-105 active:scale-95 shrink-0"
@@ -302,6 +303,7 @@
                                         <i class="ph ph-trash text-sm"></i>
                                       </button>
                                       <% } %>
+                                  <% } %>
                             </div>
                           </td>
                         </tr>
@@ -476,6 +478,7 @@
                                 data-id-photo="<%= idPhotoUrl || '' %>" onclick="openEditModalFromBtn(this)">
                                 <i class="ph ph-pencil-simple text-sm"></i>
                               </button>
+                              <% if (locals.user && locals.user.isSuperAdmin) { %>
                               <% if (isWalkin) { %>
                                 <button type="button"
                                   class="w-8 h-8 min-w-[32px] max-w-[32px] min-h-[32px] max-h-[32px] aspect-square rounded-xl flex items-center justify-center text-amber-600 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-colors shadow-2xs"
@@ -491,6 +494,7 @@
                                     <i class="ph ph-trash text-sm"></i>
                                   </button>
                                   <% } %>
+                              <% } %>
                         </div>
                       </div>
                     </div>

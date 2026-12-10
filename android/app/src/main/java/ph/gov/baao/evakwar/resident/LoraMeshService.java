@@ -21,6 +21,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.location.Location;
+import android.location.LocationManager;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.Ringtone;
@@ -42,6 +44,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.util.Log;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
@@ -52,9 +55,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TimeZone;
@@ -876,6 +881,12 @@ public class LoraMeshService extends Service {
                 activeEmergencyAlertId = alertId;
             }
 
+            // Limit Emergency Alerts strictly to devices inside the Barangay Boundary
+            if (!isDeviceInsideBarangayBoundary()) {
+                Log.i("LoraMeshService", "Suppressed LoRa EVW|ALT alert: device is outside Barangay boundary");
+                return;
+            }
+
             String fullMessage = "GREEN".equalsIgnoreCase(severity) ? msg : ("Shelter: " + center + "\n" + msg);
             triggerEmergencyAlarmAndNotification(title, fullMessage, severity, alertId);
         } else if (packet.startsWith("EVW|MSG|")) {
@@ -1682,6 +1693,120 @@ public class LoraMeshService extends Service {
     // =========================================================================
     // Emergency Siren Alarm & Lock Screen WakeUp
     // =========================================================================
+    private static final double[][] SAN_RAFAEL_DEFAULT_RING = {
+        {123.350507, 13.520609}, {123.350874, 13.520411}, {123.351162, 13.520105},
+        {123.351748, 13.519799}, {123.352627, 13.519617}, {123.353621, 13.519790},
+        {123.354705, 13.519716}, {123.355479, 13.519582}, {123.356318, 13.519257},
+        {123.356880, 13.518641}, {123.357415, 13.517992}, {123.357907, 13.517545},
+        {123.358308, 13.517134}, {123.358732, 13.516603}, {123.358854, 13.515792},
+        {123.359282, 13.514748}, {123.360442, 13.514208}, {123.361072, 13.512825},
+        {123.362181, 13.511613}, {123.362302, 13.510762}, {123.362000, 13.509765},
+        {123.350622, 13.498381}, {123.340390, 13.505893}, {123.338610, 13.507294},
+        {123.336962, 13.508329}, {123.335339, 13.509438}, {123.337466, 13.510748},
+        {123.340217, 13.513933}, {123.343230, 13.513776}, {123.344551, 13.515614},
+        {123.346566, 13.515300}, {123.348055, 13.516847}, {123.347769, 13.518627},
+        {123.348803, 13.520451}, {123.349348, 13.521394}, {123.350507, 13.520609}
+    };
+
+    private boolean isDeviceInsideBarangayBoundary() {
+        double lat = 0.0;
+        double lng = 0.0;
+        long bestTime = 0L;
+        boolean hasCoords = false;
+
+        try {
+            SharedPreferences prefs = getSharedPreferences("evakwar_prefs", Context.MODE_PRIVATE);
+            String sLat = prefs.getString("evw_last_gps_lat", null);
+            String sLng = prefs.getString("evw_last_gps_lng", null);
+            long prefAt = prefs.getLong("evw_last_gps_at", 0L);
+            if (sLat != null && sLng != null) {
+                double pLat = Double.parseDouble(sLat);
+                double pLng = Double.parseDouble(sLng);
+                if (Double.isFinite(pLat) && Double.isFinite(pLng) && (pLat != 0.0 || pLng != 0.0)) {
+                    lat = pLat;
+                    lng = pLng;
+                    bestTime = prefAt;
+                    hasCoords = true;
+                }
+            }
+
+            LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (lm != null) {
+                String[] providers = { LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER };
+                for (String p : providers) {
+                    try {
+                        @SuppressLint("MissingPermission")
+                        Location loc = lm.getLastKnownLocation(p);
+                        if (loc != null && Double.isFinite(loc.getLatitude()) && Double.isFinite(loc.getLongitude())
+                                && (loc.getLatitude() != 0.0 || loc.getLongitude() != 0.0)) {
+                            if (!hasCoords || loc.getTime() >= bestTime) {
+                                lat = loc.getLatitude();
+                                lng = loc.getLongitude();
+                                bestTime = loc.getTime();
+                                hasCoords = true;
+                            }
+                        }
+                    } catch (SecurityException ignored) {}
+                }
+            }
+        } catch (Exception ignored) {}
+
+        // If device location is completely unavailable yet, allow alert rather than silently dropping real emergency
+        if (!hasCoords) return true;
+
+        List<double[]> ring = new ArrayList<>();
+        try {
+            SharedPreferences prefs = getSharedPreferences("evakwar_prefs", Context.MODE_PRIVATE);
+            String rawRing = prefs.getString("evw_drawn_boundary_ring", null);
+            if (rawRing != null && !rawRing.isEmpty()) {
+                JSONArray arr = new JSONArray(rawRing);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONArray pt = arr.optJSONArray(i);
+                    if (pt != null && pt.length() >= 2) {
+                        double pLng = pt.optDouble(0, Double.NaN);
+                        double pLat = pt.optDouble(1, Double.NaN);
+                        if (Double.isFinite(pLng) && Double.isFinite(pLat)) {
+                            ring.add(new double[]{pLng, pLat});
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
+        if (ring.size() < 3) {
+            ring.clear();
+            for (double[] pt : SAN_RAFAEL_DEFAULT_RING) {
+                ring.add(pt);
+            }
+        }
+
+        boolean inside = false;
+        int n = ring.size();
+        for (int i = 0, j = n - 1; i < n; j = i++) {
+            double xi = ring.get(i)[0], yi = ring.get(i)[1];
+            double xj = ring.get(j)[0], yj = ring.get(j)[1];
+            double denom = (yj - yi);
+            if (Math.abs(denom) < 1e-12) denom = 1e-12;
+            boolean intersect = ((yi > lat) != (yj > lat)) && (lng < (xj - xi) * (lat - yi) / denom + xi);
+            if (intersect) inside = !inside;
+        }
+        if (inside) return true;
+
+        for (int i = 0; i < n; i++) {
+            double vLng = ring.get(i)[0];
+            double vLat = ring.get(i)[1];
+            double r = 6371.0;
+            double dLat = Math.toRadians(vLat - lat);
+            double dLon = Math.toRadians(vLng - lng);
+            double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                    + Math.cos(Math.toRadians(lat)) * Math.cos(Math.toRadians(vLat))
+                    * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            double km = r * 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
+            if (km <= 0.02) return true;
+        }
+        return false;
+    }
+
     private void triggerEmergencyAlarmAndNotification(final String title, final String message, final String severity, final String alertId) {
         mainHandler.post(() -> {
             // 1. Wake up the CPU and turn the phone screen ON
@@ -2125,6 +2250,12 @@ public class LoraMeshService extends Service {
             }
             lastAlertedId = alertId;
             activeEmergencyAlertId = alertId;
+
+            // Limit Emergency Alerts strictly to devices inside the Barangay Boundary
+            if (!isDeviceInsideBarangayBoundary()) {
+                Log.i("LoraMeshService", "Suppressed Wi-Fi emergency alert: device is outside Barangay boundary");
+                return;
+            }
 
             String fullMessage = "Shelter: " + evacCenter + "\n" + message;
 

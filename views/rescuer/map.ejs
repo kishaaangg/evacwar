@@ -1980,7 +1980,7 @@
         if (typeof window.updateRescuerMultiStopQueue === 'function') window.updateRescuerMultiStopQueue();
       }
 
-      window.resolveSosAlert = async function (sosId) {
+      window.resolveSosAlert = function (sosId) {
         if (!sosId) return;
         const myGpsNow = (window._lastKnownUserGps && isFinite(Number(window._lastKnownUserGps.lat)) && isFinite(Number(window._lastKnownUserGps.lng)))
           ? { lat: Number(window._lastKnownUserGps.lat), lng: Number(window._lastKnownUserGps.lng) }
@@ -1989,28 +1989,34 @@
           showSosToast("You're outside the barangay border. Rescue is only available within the barangay.", 'warning');
           return;
         }
-        if (!confirm('Mark this emergency SOS request as RESOLVED?')) return;
-        try {
-          const res = await fetch('/rescuer/sos/status', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id: sosId, status: 'RESOLVED' })
-          });
-          const data = await res.json();
-          if (data.success) {
-            removeSosMarker(sosId);
-            if (window.EvakWarRescuerTracker) window.EvakWarRescuerTracker.stopTracking(Number(sosId));
-            showSosToast('SOS alert marked as resolved.', 'success');
-          } else {
-            showSosToast(data.message || 'Error resolving SOS alert', 'error');
-            if (data.alert) {
-              addOrUpdateSosMarker(data.alert, false);
-              if (typeof updateSosFeedCard === 'function') updateSosFeedCard(data.alert);
+        const execResolve = async () => {
+          try {
+            const res = await fetch('/rescuer/sos/status', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ id: sosId, status: 'RESOLVED' })
+            });
+            const data = await res.json();
+            if (data.success) {
+              removeSosMarker(sosId);
+              if (window.EvakWarRescuerTracker) window.EvakWarRescuerTracker.stopTracking(Number(sosId));
+              showSosToast('SOS alert marked as resolved.', 'success');
+            } else {
+              showSosToast(data.message || 'Error resolving SOS alert', 'error');
+              if (data.alert) {
+                addOrUpdateSosMarker(data.alert, false);
+                if (typeof updateSosFeedCard === 'function') updateSosFeedCard(data.alert);
+              }
             }
+          } catch (err) {
+            console.error("Error resolving SOS alert:", err);
+            showSosToast('Network error resolving SOS alert', 'error');
           }
-        } catch (err) {
-          console.error("Error resolving SOS alert:", err);
-          showSosToast('Network error resolving SOS alert', 'error');
+        };
+        if (typeof window.evwConfirmWithCountdown === 'function') {
+          window.evwConfirmWithCountdown({ label: 'Resolving SOS', seconds: 5, onConfirm: execResolve });
+        } else {
+          execResolve();
         }
       };
 
@@ -2987,7 +2993,8 @@
         }
       }, 900);
 
-      async function handleSosLifecycleBtn(btnEl) {
+      function handleSosLifecycleBtn(btnEl) {
+        if (!btnEl) return;
         const sosId = btnEl.getAttribute('data-sos-id');
         const nextStatus = btnEl.getAttribute('data-next-status');
         if (!sosId || !nextStatus) return;
@@ -3001,9 +3008,28 @@
           return;
         }
 
-        if (nextStatus === 'RESOLVED' && !confirm('Mark this emergency SOS request as RESOLVED?')) {
-          return;
+        const labelMap = {
+          RESPONDING: 'Starting Rescue',
+          RESCUED: 'Marking Rescued',
+          RESOLVED: 'Resolving SOS'
+        };
+        const countdownLabel = labelMap[String(nextStatus).toUpperCase()] || 'Proceeding with Rescue';
+        if (typeof window.evwConfirmWithCountdown === 'function') {
+          window.evwConfirmWithCountdown({
+            label: countdownLabel,
+            btnEl,
+            seconds: 5,
+            onConfirm: () => _executeRescuerSosLifecycleBtn(btnEl)
+          });
+        } else {
+          _executeRescuerSosLifecycleBtn(btnEl);
         }
+      }
+
+      async function _executeRescuerSosLifecycleBtn(btnEl) {
+        const sosId = btnEl.getAttribute('data-sos-id');
+        const nextStatus = btnEl.getAttribute('data-next-status');
+        if (!sosId || !nextStatus) return;
 
         const rCoords = (window._lastKnownUserGps && typeof window._lastKnownUserGps.lat === 'number')
           ? { lat: window._lastKnownUserGps.lat, lng: window._lastKnownUserGps.lng }

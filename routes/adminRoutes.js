@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const adminController = require('../controllers/adminController');
 const upload = require('../utils/upload');
+const { requireSuperAdmin } = require('../utils/adminPermissions');
 
 router.get("/", adminController.getDashboard);
 router.get("/residents", adminController.getResidents);
@@ -17,20 +18,20 @@ router.post("/residents/edit/:id", upload.fields([
   { name: 'valid_id', maxCount: 1 }
 ]), adminController.editResident);
 router.post("/residents/upload-id/:id", upload.single('valid_id'), adminController.uploadResidentId);
-router.post("/residents/delete/:id", adminController.deleteResident);
+router.post("/residents/delete/:id", requireSuperAdmin, adminController.deleteResident);
 
 router.get("/staff", adminController.getStaff);
 router.post("/staff/create", upload.single('profile_photo'), adminController.createStaff);
 router.post("/staff/edit/:id", upload.single('profile_photo'), adminController.editStaff);
-router.post("/staff/delete/:id", adminController.deleteStaff);
+router.post("/staff/delete/:id", requireSuperAdmin, adminController.deleteStaff);
 router.post("/admins/create", adminController.createAdmin);
-router.post("/admins/delete/:id", adminController.deleteAdmin);
+router.post("/admins/delete/:id", requireSuperAdmin, adminController.deleteAdmin);
 
 router.get("/typhoon", adminController.getTyphoon);
 router.get("/evacuation", adminController.getEvacuation);
 router.post("/evacuation/create", adminController.createCenter);
 router.post("/evacuation/edit/:id", adminController.updateCenter);
-router.post("/evacuation/delete/:id", adminController.deleteCenter);
+router.post("/evacuation/delete/:id", requireSuperAdmin, adminController.deleteCenter);
 router.post("/map-features", adminController.saveMapFeatures);
 router.get("/broadcast", adminController.getBroadcast);
 router.post("/broadcast", adminController.sendBroadcast);
